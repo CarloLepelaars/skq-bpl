@@ -22,18 +22,19 @@
   - Chain monadic tacit functions with `∘` so 3+ tines do not form a fork; parenthesize reductions on the right of `∘` (`√∘(+/)∘,∘⊼∘|`).
   - Use `+⌿` along axis 0 of matrix stacks, `⊂⍤2` to split 3D stacks, `(⊂p)⌷M` to index rows, and `,/` (not `∊`) to flatten one level of nested vectors.
 
-# Quantum BPL Glyph Cheat Sheet
+# Quantum BPL Symbols & Glyphs
 
-- **`+⍉M`** — Hermitian adjoint $M^\dagger$
-- **`○θ`** — $e^{i\theta} = \cos\theta + i\sin\theta$
-- **`aπb`** — $a\pi/b$ (`1π2` = $\pi/2$, `1π4` = $\pi/4$)
-- **`⊽x` / `⊽⁻x`** — $2x$ / $x/2$
-- **`⊼x` / `x²` / `√x`** — $x^2$ / $\sqrt{x}$
-- **`∨z` / `∧z`** — `[re, im]` and `[r, θ]`
-- **`re∘(⊢×+)`** — Born probabilities $|\psi|^2$
-- **`=⊗⍨ιn`** — $n \times n$ identity matrix
-- **`+/0 0⍉M`** / **`-.×M`** — $\operatorname{Tr}(M)$ / $\det(M)$
-- **`((ρ α)×ρ ω)ρ 0 2 1 3⍉ α ×⊗ ω`** — Kronecker product $A \otimes B$
+Collapse multi-glyph sequences into standard single-character Unicode math symbols defined in `utils.bpl` (note: separate identifier symbols from adjacent identifiers with a space, e.g. `† H`, `𝕀 2ₓ`):
+
+- **`† ← +⍉`** — Hermitian adjoint $M^\dagger$
+- **`· ← +.×`** — matrix / inner product $AB$
+- **`⨂`** — Kronecker / tensor product $A \otimes B$
+- **`≈`** — approximate equality $A \approx B$ (dyadic & monadic via `⊘`)
+- **`𝕀 ← 1.0×(=⊗)⍨∘ι`** / **`𝔻`** — identity $I_n$ / diagonal matrix $\operatorname{diag}(v)$
+- **`τ ← (+/)∘(0 0↣⍉)`** / **`‖ ← √∘(+/)∘,∘⊼∘|`** — trace $\operatorname{Tr}(M)$ / Frobenius norm $\|M\|_F$
+- **`ℂ`** / **`ℝ`** / **`ℑ`** / **`∠`** — complex cast, real/imag parts, phase angle
+- **`ℙ ← ℝ∘(⊢×+)`** / **`ℓ ← √∘(+/)∘ℙ`** — Born probabilities $|\psi|^2$ / Euclidean norm $\|\psi\|_2$
+- **`○θ`** / **`aπb`** / **`⊽x` / `⊽⁻x`** — $e^{i\theta}$ / $a\pi/b$ / $2x, x/2$
 - **`(○(2πn)××⊗⍨ιn)÷√n`** — $n$-dimensional QFT matrix
 - **`2⊥⌽(nρ2)⊤ι2*n`** — $n$-qubit bit-reversal permutation (`[p p]⌷M`)
 - **`{α.encodes ω}/ (⌽gs) , ⊂x`** — sequential circuit execution via right-to-left reduction

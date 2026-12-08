@@ -2,6 +2,7 @@
 
 _u ← •load "./utils.bpl"
 _b ← •load "./base.bpl"
+[†: ·: ∠: 𝕀: τ: ≈:] ← _u
 
 _check_u ← {
   v ← _u.unwrap ω
@@ -10,14 +11,12 @@ _check_u ← {
   v
 }
 _conv_end ← {
-  n ← ≢ω
-  ~(_u.is_pow_2 n) ? "Endianness conversion requires a power-of-2 dimension." •signal "DOMAIN" ;
-  k ← _u.log_2 n ◇ k≤1 ? BaseGate ω ;
-  p ← _u.endian_perm k ◇ BaseGate [p p]⌷ω
+  n ← ≢ω ◇ ~(_u.is_pow_2 n) ? "Endianness conversion requires a power-of-2 dimension." •signal "DOMAIN" ;
+  k ← _u.log_2 n ◇ k≤1 ? BaseGate ω ; p ← _u.endian_perm k ◇ BaseGate [p p]⌷ω
 }
 
 _BG_Z ← ["is_unitary":_u.is_unitary_m ; "convert_endianness":_conv_end]
-_BG_O ← ["kernel_density":({_u.tr α +.× α _check_u ω}) ; "hilbert_schmidt_inner_product":({_u.tr (+⍉α) +.× α _check_u ω})]
+_BG_O ← ["kernel_density":({τ α · α _check_u ω}) ; "hilbert_schmidt_inner_product":({τ († α) · α _check_u ω})]
 
 BaseGate ← {
   op ← _b.Operator ω ◇ m ← op.m
@@ -28,11 +27,11 @@ BaseGate ← {
 _GP_Z ← ["is_1x1":({(ρω.m)≡1 1ₓ}) ; "inverse":({GlobalPhase -ω.phase})]
 _GP_O ← [
   "combine":({~("phase" _u.has_key ω) ? "Can only combine with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase α.phase + ω.phase}) ;
-  "multiply":({~("scalar" _u.has_key ω) ? "Can only multiply with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase _u.angle α.scalar × ω.scalar})
+  "multiply":({~("scalar" _u.has_key ω) ? "Can only multiply with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase ∠ α.scalar × ω.scalar})
 ]
 
 GlobalPhase ← {
-  sc ← ○ω ◇ bg ← BaseGate 1 1ρsc ◇ ph ← _u.angle sc ◇ st ← ["m":bg.m ; "scalar":sc ; "phase":ph]
+  sc ← ○ω ◇ bg ← BaseGate 1 1ρsc ◇ ph ← ∠ sc ◇ st ← ["m":bg.m ; "scalar":sc ; "phase":ph]
   bg _u.extend [["kind":"GlobalPhase" ; "name":"GlobalPhase" ; "scalar":sc ; "phase":ph] ; st ; _GP_Z ; _GP_O]
 }
 

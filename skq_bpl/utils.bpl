@@ -13,22 +13,25 @@ unwrap ← {"m" has_key ω ? ω.m ; ω}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
 extend ← {[f st mz mo] ← ω ◇ α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}
 
-to_complex ← 0j0+
-re ← ↑⍤1∘∨
-im ← (1↣⌷)⍤1∘∨
-angle ← (1↣⌷)⍤1∘∧
-probs ← re∘(⊢×+)
-norm ← √∘(+/)∘probs
+† ← +⍉
+· ← +.×
+ℂ ← 0j0+
+ℝ ← ↑⍤1∘∨
+ℑ ← (1↣⌷)⍤1∘∨
+∠ ← (1↣⌷)⍤1∘∧
+ℙ ← ℝ∘(⊢×+)
+ℓ ← √∘(+/)∘ℙ
 
-eye ← 1.0×(=⊗)⍨∘ι
-diag ← {ω × =⊗⍨ι≢ω}
-dagger ← +⍉
-tr ← (+/)∘(0 0↣⍉)
-frob ← √∘(+/)∘,∘⊼∘|
-kron ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
+𝕀 ← 1.0×(=⊗)⍨∘ι
+𝔻 ← {ω × =⊗⍨ι≢ω}
+τ ← (+/)∘(0 0↣⍉)
+‖ ← √∘(+/)∘,∘⊼∘|
+⨂ ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
+_≈ ← {α ≢⍥ρ ω ? $f ; ∧/, (|α-ω) ≤ 1e¯8 + 1e¯5×|ω}
+≈ ← {(0⊃ω) _≈ 1⊃ω} ⊘ _≈
 
-_close ← {α ≢⍥ρ ω ? $f ; ∧/, (|α-ω) ≤ 1e¯8 + 1e¯5×|ω}
-close ← {(0⊃ω) _close 1⊃ω} ⊘ _close
+dagger ← † ◇ to_complex ← ℂ ◇ re ← ℝ ◇ im ← ℑ ◇ angle ← ∠ ◇ probs ← ℙ ◇ norm ← ℓ
+eye ← 𝕀 ◇ diag ← 𝔻 ◇ tr ← τ ◇ frob ← ‖ ◇ kron ← ⨂ ◇ close ← ≈
 
 is_pow_n ← {n ← ⌊ₓα ◇ x ← ⌊ₓω ◇ (n<2ₓ) ∨ x<1ₓ ? $f ; {0=n|ω ? ∇ ω÷n ; ω=1ₓ} x}
 is_pow_2 ← {2 is_pow_n ω}
@@ -40,12 +43,12 @@ eigvecs_m ← {("eigen" •decompose ω).vectors}
 mfn ← {e ← "eigen" •decompose ω ◇ e.values ← ⍶ e.values ◇ "eigen" •decompose⁻ e}
 msqrt ← √ mfn
 mexpm ← * mfn
-psd_sqrt ← {√0⌈re ω} mfn
+psd_sqrt ← {√0⌈ℝ ω} mfn
 
-is_hermitian_m ← ⊢ close +⍉
-is_unitary_m ← (⊢ +.× +⍉) close eye∘≢
-is_identity_m ← ⊢ close eye∘≢
-is_psd_m ← ∧/∘(¯1e¯10≤)∘re∘eigvals_m
+is_hermitian_m ← ⊢ ≈ †
+is_unitary_m ← (⊢ · †) ≈ 𝕀∘≢
+is_identity_m ← ⊢ ≈ 𝕀∘≢
+is_psd_m ← ∧/∘(¯1e¯10≤)∘ℝ∘eigvals_m
 
 nl ← ,•ucs 10ₓ
 qstr ← •json⁻∘(⌊ₓ)
@@ -56,14 +59,13 @@ flat_one ← {(0=≢ω) ? •json "[]" ; ,/ ω}
 check_quantum_state_array ← {
   x ← unwrap ω
   2≠≢ρx ? "Input must be a 2D array." •signal "RANK" ;
-  ~((norm⍤1 x) close (≢x)ρ1.0) ? "Input state vectors must be normalized." •signal "DOMAIN" ;
-  n ← 1⊃ρx
-  ~(is_pow_2 n) ? ("Expected power-of-2 state vector length, got ",⍕n) •signal "LENGTH" ;
+  ~((ℓ⍤1 x) ≈ (≢x)ρ1.0) ? "Input state vectors must be normalized." •signal "DOMAIN" ;
+  n ← 1⊃ρx ◇ ~(is_pow_2 n) ? ("Expected power-of-2 state vector length, got ",⍕n) •signal "LENGTH" ;
   $t
 }
 to_bitstring ← {s ← "01"⌷⍨⊂⌊ₓω ◇ 1=≢ρω ? s ; ↓s}
 sample_probs ← {(≤≢ω) ⌊ (+\ω)⍸α}
-measure_state ← {(¿0.0) sample_probs probs unwrap ω} ⊘ {(α.roll 0.0) sample_probs probs unwrap ω}
+measure_state ← {(¿0.0) sample_probs ℙ unwrap ω} ⊘ {(α.roll 0.0) sample_probs ℙ unwrap ω}
 
 _el_line ← •element "line"
 _el_rect ← •element "rect"
@@ -73,13 +75,13 @@ _el_text ← •element "text"
 
 matrix_heatmap ← {
   α ← "Matrix Heatmap"
-  ["mark":"cell" ; "title":α ; "colorbar":$t ; "x":["title":"Column Index"] ; "y":["title":"Row Index"]] •plot re unwrap ω
+  ["mark":"cell" ; "title":α ; "colorbar":$t ; "x":["title":"Column Index"] ; "y":["title":"Row Index"]] •plot ℝ unwrap ω
 }
 
 bloch_coords ← {
-  s ← to_complex unwrap ω
+  s ← ℂ unwrap ω
   2≠≢s ? "Bloch sphere requires a single-qubit state vector of length 2." •signal "LENGTH" ;
-  [a b] ← s ◇ th ← ⊽2○⁻1⌊|a ◇ ph ← (angle b) - angle a
+  [a b] ← s ◇ th ← ⊽2○⁻1⌊|a ◇ ph ← (∠ b) - ∠ a
   ((1○th)×2 1○ph),2○th
 }
 
@@ -145,13 +147,11 @@ _dstep ← {
 }
 
 draw_circuit ← {
-  k ← ["kind" ""] get_or ω
-  steps ← (k≡"Circuit") {α ? ω.gates ; ,⊂ω} ω
+  k ← ["kind" ""] get_or ω ◇ steps ← (k≡"Circuit") {α ? ω.gates ; ,⊂ω} ω
   nq ← ω.num_qubits ◇ ns ← ≢steps ◇ w ← 96 + 68×ns ◇ h ← 24 + 44×nq
   bg ← ⊂_el_rect ["x":0 "y":0 "width":w "height":h "rx":8 "fill":"#f8fafc" "stroke":"#e2e8f0"]
   wires ← flat_one {y ← _wy ω ◇ [["x":22 "y":(y+4) "fill":"#334155" "font-size":12 "font-family":"monospace" "text-anchor":"middle"] _el_text ("q",qstr ω) ; _el_line ["x1":42 "y1":y "x2":(w-16) "y2":y "stroke":"#94a3b8" "stroke-width":1.5]]}¨ ιnq
   body ← flat_one steps {_dstep [α nq (76 + 68×ω)]}¨ ιns
   ["viewBox":("0 0 ",(qstr w)," ",qstr h) "width":w "height":h] •svg bg , wires , body
 }
-
 with_draw ← {ω merge_rec ["draw":(ω on draw_circuit)]}

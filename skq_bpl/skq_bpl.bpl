@@ -10,13 +10,13 @@ channels ← •load "./channels.bpl"
 circuits ← •load "./circuits.bpl"
 
 ⍝ Physical constants
-[PLANCK_CONSTANT: REDUCED_PLANCK_CONSTANT: BOLTZMANN_CONSTANT: SPEED_OF_LIGHT: ELECTRON_CHARGE: PERMEABILITY_OF_FREE_SPACE: PERMITTIVITY_OF_FREE_SPACE:] ← constants
+[PLANCK_CONSTANT: REDUCED_PLANCK_CONSTANT: BOLTZMANN_CONSTANT: SPEED_OF_LIGHT: ELECTRON_CHARGE: PERMEABILITY_OF_FREE_SPACE: PERMITTIVITY_OF_FREE_SPACE: ℏ: k_B:] ← constants
 
 ⍝ Core base operators
 [Operator: HermitianOperator:] ← base
 
-⍝ Utilities
-[check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch: draw_circuit:] ← utils
+⍝ Utilities & Unicode quantum math symbols
+[†: ·: ℂ: ℝ: ℑ: ∠: ℙ: ℓ: 𝕀: 𝔻: τ: ‖: ⨂: ≈: check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch: draw_circuit:] ← utils
 
 ⍝ Base & global phase gates
 [BaseGate: GlobalPhase: Identity: QuarterPhase: HalfPhase: ThreeQuarterPhase: FullPhase:] ← gates_base

@@ -4,28 +4,29 @@ _c ← •load "./constants.bpl"
 _u ← •load "./utils.bpl"
 _b ← •load "./base.bpl"
 _gq ← •load "./gates_qubit.bpl"
+[†: ·: ℂ: ℝ: ℙ: ℓ: 𝕀: 𝔻: τ: ⨂: ≈:] ← _u
 
-_dm_pure ← {1 _u.close _u.tr ω +.× ω}
+_dm_pure ← {1 ≈ τ ω · ω}
 _dm_tr_norm ← {+/("svd" •decompose ω).s}
-_dm_bloch ← {2≠≢ω ? "Bloch vector is only implemented for single-qubit states." •signal "UNSUPPORTED" ; (⊂ω) {_u.re _u.tr α +.× ω.m}¨ [_gq.X _gq.Y _gq.Z]}
-_dm_entropy ← {ev ← _u.re _u.eigvals_m ω ◇ nz ← (ev > 1e¯15) # ev ◇ 0=≢nz ? 0.0 ; -+/ nz × ⊛nz}
+_dm_bloch ← {2≠≢ω ? "Bloch vector is only implemented for single-qubit states." •signal "UNSUPPORTED" ; (⊂ω) {ℝ τ α · ω.m}¨ [_gq.X _gq.Y _gq.Z]}
+_dm_entropy ← {ev ← ℝ _u.eigvals_m ω ◇ nz ← (ev > 1e¯15) # ev ◇ 0=≢nz ? 0.0 ; -+/ nz × ⊛nz}
 
 _DM_Z ← [
   "is_positive_semidefinite":_u.is_psd_m ; "is_pure":_dm_pure ; "is_mixed":(~∘_dm_pure) ;
-  "trace_equal_to_one":({1 _u.close _u.tr ω}) ; "probabilities":({_u.re 0 0⍉ω}) ;
+  "trace_equal_to_one":({1 ≈ τ ω}) ; "probabilities":({ℝ 0 0⍉ω}) ;
   "is_multi_qubit":({1 < _u.log_2 ≢ω}) ; "trace_norm":_dm_tr_norm ;
   "bloch_vector":_dm_bloch ; "entropy":_dm_entropy
 ]
 _DM_O ← [
   "distance":({⊽⁻ _dm_tr_norm α - _u.unwrap ω}) ;
-  "kron":({DensityMatrix α _u.kron _u.unwrap ω}) ;
-  "internal_energy":({_u.re _u.tr α +.× _u.unwrap ω})
+  "kron":({DensityMatrix α ⨂ _u.unwrap ω}) ;
+  "internal_energy":({ℝ τ α · _u.unwrap ω})
 ]
 
 DensityMatrix ← {
   ho ← _b.HermitianOperator ω ◇ m ← ho.m
   ~(_u.is_psd_m m) ? "Density matrix must be positive semidefinite." •signal "DOMAIN" ;
-  ~(1 _u.close _u.tr m) ? "Density matrix must have trace equal to one." •signal "DOMAIN" ;
+  ~(1 ≈ τ m) ? "Density matrix must have trace equal to one." •signal "DOMAIN" ;
   ho _u.extend [["kind":"DensityMatrix" ; "num_qubits":(_u.log_2 ≢m)] ; m ; _DM_Z ; _DM_O]
 }
 
@@ -33,24 +34,22 @@ from_probabilities ← {
   p ← 1.0×_u.unwrap ω
   1≠≢ρp ? "Probabilities must be a 1D array." •signal "RANK" ;
   ~(∧/ p ≥ ¯1e¯12) ? "Probabilities must be non-negative." •signal "DOMAIN" ;
-  ~(1 _u.close +/p) ? "Probabilities must sum to one." •signal "DOMAIN" ;
-  DensityMatrix _u.diag p
+  ~(1 ≈ +/p) ? "Probabilities must sum to one." •signal "DOMAIN" ;
+  DensityMatrix 𝔻 p
 }
 
 _GIBBS_Z ← [
-  "free_energy":({ω.(e_min - _c.BOLTZMANN_CONSTANT × temperature × ⊛z_shift)}) ;
-  "heat_capacity":({ω.(_c.BOLTZMANN_CONSTANT × beta² × (_u.re _u.tr m +.× hamiltonian +.× hamiltonian) - (_u.re _u.tr m +.× hamiltonian)²)})
+  "free_energy":({ω.(e_min - _c.k_B × temperature × ⊛z_shift)}) ;
+  "heat_capacity":({ω.(_c.k_B × beta² × (ℝ τ m · hamiltonian · hamiltonian) - (ℝ τ m · hamiltonian)²)})
 ]
 
 GibbsState ← {
-  [ham temp] ← ω ◇ temp ← 1.0×temp
-  temp ≤ 0 ? "Temperature must be positive." •signal "DOMAIN" ;
-  h ← _u.to_complex _u.unwrap ham ◇ e ← "eigen" •decompose h
-  vals ← _u.re e.values ◇ e_min ← ⌊/vals ◇ beta ← ÷ _c.BOLTZMANN_CONSTANT × temp
-  w ← *-(beta × vals - e_min) ◇ z_shift ← +/w ◇ e.values ← w ÷ z_shift
-  dm ← DensityMatrix "eigen" •decompose⁻ e ◇ z_part ← z_shift × *-(beta × e_min)
-  st ← ["m":dm.m ; "hamiltonian":h ; "temperature":temp ; "beta":beta ; "e_min":e_min ; "z_shift":z_shift ; "partition_function":z_part]
-  dm _u.extend [["kind":"GibbsState" ; "hamiltonian":h ; "temperature":temp ; "beta":beta ; "partition_function":z_part] ; st ; _GIBBS_Z ; ⍬]
+  [ham temp] ← ω ◇ temp ← 1.0×temp ◇ temp ≤ 0 ? "Temperature must be positive." •signal "DOMAIN" ;
+  h ← ℂ _u.unwrap ham ◇ e ← "eigen" •decompose h ◇ vals ← ℝ e.values ◇ e_min ← ⌊/vals
+  β ← ÷ _c.k_B × temp ◇ w ← *-(β × vals - e_min) ◇ z_shift ← +/w ◇ e.values ← w ÷ z_shift
+  dm ← DensityMatrix "eigen" •decompose⁻ e ◇ z_part ← z_shift × *-(β × e_min)
+  st ← ["m":dm.m ; "hamiltonian":h ; "temperature":temp ; "beta":β ; "e_min":e_min ; "z_shift":z_shift ; "partition_function":z_part]
+  dm _u.extend [["kind":"GibbsState" ; "hamiltonian":h ; "temperature":temp ; "beta":β ; "partition_function":z_part] ; st ; _GIBBS_Z ; ⍬]
 }
 
 _sv_dm ← {DensityMatrix ω ×⊗ +ω}
@@ -59,51 +58,45 @@ _sv_schmidt ← {n ← ≢ω ◇ da ← 2*⌊(_u.log_2 n)÷2 ◇ s ← "svd" •
 _sv_meas_idx ← {_u.is_rec ω ? ω _u.measure_state α ; _u.measure_state α}
 _sv_meas_bits ← {idx ← α _sv_meas_idx ω ◇ "01"⌷⍨⊂((_u.log_2 ≢α)ρ2)⊤idx}
 _sv_exp ← {
-  op ← _u.to_complex _u.unwrap ω
-  2≠≢ρop ? "The operator must be a 2D matrix." •signal "RANK" ;
+  op ← ℂ _u.unwrap ω ◇ 2≠≢ρop ? "The operator must be a 2D matrix." •signal "RANK" ;
   ~(_u.is_hermitian_m op) ? "The operator must be Hermitian." •signal "DOMAIN" ;
-  _u.re (+α) +.× op +.× α
+  ℝ (+α) · op · α
 }
 
 _SV_Z ← [
-  "is_1d":((1=≢)∘ρ) ; "is_normalized":({1 _u.close _u.norm ω}) ;
+  "is_1d":((1=≢)∘ρ) ; "is_normalized":({1 ≈ ℓ ω}) ;
   "is_power_of_two_len":({(2≤≢ω) ∧ _u.is_pow_2 ≢ω}) ; "is_multi_qubit":({1 < _u.log_2 ≢ω}) ;
-  "magnitude":_u.norm ; "density_matrix":_sv_dm ; "probabilities":_u.probs ;
+  "magnitude":ℓ ; "density_matrix":_sv_dm ; "probabilities":ℙ ;
   "convert_endianness":_sv_end ; "reverse":({Statevector ⌽ω}) ;
   "bloch_vector":({d ← _sv_dm ω ◇ d.bloch_vector 0}) ; "conjugate_transpose":+ ;
-  "orthonormal_basis":({((≢ω),1)ρ ω ÷ _u.norm ω}) ; "schmidt_decomposition":_sv_schmidt
+  "orthonormal_basis":({((≢ω),1)ρ ω ÷ ℓ ω}) ; "schmidt_decomposition":_sv_schmidt
 ]
 _SV_O ← [
   "measure_index":_sv_meas_idx ; "measure_bitstring":_sv_meas_bits ;
-  "is_indistinguishable":({b ← _u.to_complex _u.unwrap ω ◇ (α ×⊗ +α) _u.close b ×⊗ +b}) ;
+  "is_indistinguishable":({b ← ℂ _u.unwrap ω ◇ (α ×⊗ +α) ≈ b ×⊗ +b}) ;
   "expectation":_sv_exp
 ]
 
 Statevector ← {
-  s ← _u.to_complex _u.unwrap ω
+  s ← ℂ _u.unwrap ω
   1≠≢ρs ? "State vector must be 1D." •signal "RANK" ;
   ~((2≤≢s) ∧ _u.is_pow_2 ≢s) ? "State vector length must be a power of 2 (>= 2)." •signal "LENGTH" ;
-  ~(1 _u.close _u.norm s) ? "State vector must be normalized." •signal "DOMAIN" ;
+  ~(1 ≈ ℓ s) ? "State vector must be normalized." •signal "DOMAIN" ;
   ["m":s ; "kind":"Statevector" ; "shape":(ρs) ; "num_qubits":(_u.log_2 ≢s)] _u.extend [⍬ ; s ; _SV_Z ; _SV_O]
 }
 
 ZeroState ← {Statevector (2*⌊ₓω)↑1.0}
 OneState ← {Statevector (-2*⌊ₓω)↑1.0}
 [PlusState MinusState PhiPlusState PhiMinusState PsiPlusState PsiMinusState] ← Statevector¨ (÷√2)×¨ [1 1 ; 1 ¯1 ; 1 0 0 1 ; 1 0 0 ¯1 ; 0 1 1 0 ; 0 1 ¯1 0]
-
 GHZState ← {n ← ⌊ₓω ◇ n<3ₓ ? "GHZ state requires at least 3 qubits." •signal "DOMAIN" ; d ← 2*n ◇ Statevector (÷√2)×(d↑1.0)+(-d)↑1.0}
 WState ← {n ← ⌊ₓω ◇ n<3ₓ ? "W state requires at least 3 qubits." •signal "DOMAIN" ; s ← (2*n)ρ0.0 ◇ ((⊂2*ιn)⌷s) ← ÷√n ◇ Statevector s}
 
-_ham_evolve ← {e ← "eigen" •decompose α.m ◇ e.values ← ○ (-(1.0×ω) ÷ α.hbar) × _u.re e.values ◇ "eigen" •decompose⁻ e}
-_ham_noise ← {
-  [strength op] ← ω ◇ op_m ← _u.to_complex _u.unwrap op
-  op_m ≢⍥ρ α.m ? "Noise operator must have the same dimensions as the Hamiltonian." •signal "LENGTH" ;
-  Hamiltonian [(α.m + strength × op_m) ; α.hbar]
-}
+_ham_evolve ← {e ← "eigen" •decompose α.m ◇ e.values ← ○ (-(1.0×ω) ÷ α.hbar) × ℝ e.values ◇ "eigen" •decompose⁻ e}
+_ham_noise ← {[s op] ← ω ◇ op_m ← ℂ _u.unwrap op ◇ op_m ≢⍥ρ α.m ? "Noise operator must have the same dimensions as the Hamiltonian." •signal "LENGTH" ; Hamiltonian [(α.m + s × op_m) ; α.hbar]}
 
 _HAM_Z ← [
   "is_multi_qubit":({1 < _u.log_2 ≢ω.m}) ;
-  "ground_state_energy":({↑_u.re _u.eigvals_m ω.m}) ;
+  "ground_state_energy":({↑ℝ _u.eigvals_m ω.m}) ;
   "ground_state":({0⌷⍉_u.eigvecs_m ω.m}) ;
   "convert_endianness":({p ← _u.endian_perm _u.log_2 ≢ω.m ◇ Hamiltonian [([p p]⌷ω.m) ; ω.hbar]})
 ]
@@ -117,47 +110,28 @@ Hamiltonian ← {
   ho _u.extend [["kind":"Hamiltonian" ; "hbar":hb ; "num_qubits":(_u.log_2 ≢m)] ; ["m":m ; "hbar":hb] ; _HAM_Z ; _HAM_O]
 }
 
-_embed_op ← {[op pos nq] ← ω ◇ k ← _u.log_2 ≢op ◇ (_u.eye 2*pos) _u.kron (_u.to_complex op) _u.kron _u.eye 2*(nq - pos + k)}
+_embed_op ← {[op pos nq] ← ω ◇ k ← _u.log_2 ≢op ◇ (𝕀 2*pos) ⨂ (ℂ op) ⨂ 𝕀 2*(nq - pos + k)}
 _sum_embed ← {[op nq] ← ω ◇ k ← _u.log_2 ≢op ◇ nq<k ? ((2*nq),(2*nq))ρ0j0 ; +/ {_embed_op [op ; ω ; nq]}¨ ι(≥nq - k)}
 
-IsingHamiltonian ← {
-  [nq J h hb] ← (4=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq
-  Hamiltonian [((-J × _sum_embed [(_gq.Z.m _u.kron _gq.Z.m) ; nq]) - h × _sum_embed [_gq.X.m ; nq]) ; hb]
-}
-HeisenbergHamiltonian ← {
-  [nq J hb] ← (3=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq
-  Hamiltonian [(J × _sum_embed [(+/ {ω.m _u.kron ω.m}¨ [_gq.X _gq.Y _gq.Z]) ; nq]) ; hb]
-}
+IsingHamiltonian ← {[nq J h hb] ← (4=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [((-J × _sum_embed [(_gq.Z.m ⨂ _gq.Z.m) ; nq]) - h × _sum_embed [_gq.X.m ; nq]) ; hb]}
+HeisenbergHamiltonian ← {[nq J hb] ← (3=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [(J × _sum_embed [(+/ {ω.m ⨂ ω.m}¨ [_gq.X _gq.Y _gq.Z]) ; nq]) ; hb]}
 
 _perms ← {n ← ⌊ₓω ◇ n≤1ₓ ? 1 1ρ0ₓ ; p ← ∇ ≤n ◇ {r ← ⌊ω÷n ◇ c ← n|ω ◇ (c↑r⌷p), (≤n), c↓r⌷p}¨ ι(n×≢p)}
 _norm_had ← {m ← ω × 0⌷⍉ω ◇ m ×¹ 0⌷m}
-_had_equiv ← {
-  a ← _u.re α ◇ b ← _u.re _u.unwrap ω ◇ a ≢⍥ρ b ? $f ;
-  ps ← _perms ≢a ◇ na ← _norm_had a ◇ nb ← _norm_had b
-  ∨/ , ({r←ω ◇ ∨/ {c←ω ◇ nb _u.close _norm_had [r c]⌷na}¨ ps}¨ ps)
-}
-_had_p_flips ← {
-  m ← _u.re ω ◇ n ← ≢m ◇ ps ← _perms n ◇ ss ← ¯1+⊽(nρ2)⊤ι2*n
-  ∊ ({r←ω ◇ ∊ ({c←ω ◇ pm←[r c]⌷m ◇ ({s←ω ◇ s × pm ×¹ s}⍤1 ss)}¨ ps)}¨ ps)
-}
+_had_equiv ← {a ← ℝ α ◇ b ← ℝ _u.unwrap ω ◇ a ≢⍥ρ b ? $f ; ps ← _perms ≢a ◇ na ← _norm_had a ◇ nb ← _norm_had b ◇ ∨/ , ({r←ω ◇ ∨/ {c←ω ◇ nb ≈ _norm_had [r c]⌷na}¨ ps}¨ ps)}
+_had_p_flips ← {m ← ℝ ω ◇ n ← ≢m ◇ ps ← _perms n ◇ ss ← ¯1+⊽(nρ2)⊤ι2*n ◇ ∊ ({r←ω ◇ ∊ ({c←ω ◇ pm←[r c]⌷m ◇ ({s←ω ◇ s × pm ×¹ s}⍤1 ss)}¨ ps)}¨ ps)}
 
 _HAD_Z ← [
-  "is_binary":({∧/, (_u.re ω) ∊ ¯1 1}) ;
-  "is_orthogonal":({n ← ≢ω ◇ (ω +.× ⍉ω) _u.close n × _u.eye n}) ;
-  "is_hadamard_order":({n ← ≢ω ◇ (n=1) ∨ (n=2) ∨ 0=4|n}) ;
-  "determinant":({-.× _u.re ω}) ;
-  "spectral_norm":({↑("svd" •decompose _u.re ω).s}) ;
-  "permutations_and_sign_flips":_had_p_flips
+  "is_binary":({∧/, (ℝ ω) ∊ ¯1 1}) ; "is_orthogonal":({n ← ≢ω ◇ (ω · ⍉ω) ≈ n × 𝕀 n}) ;
+  "is_hadamard_order":({n ← ≢ω ◇ (n=1) ∨ (n=2) ∨ 0=4|n}) ; "determinant":({-.× ℝ ω}) ;
+  "spectral_norm":({↑("svd" •decompose ℝ ω).s}) ; "permutations_and_sign_flips":_had_p_flips
 ]
 
 HadamardMatrix ← {
-  op ← _b.Operator ω ◇ m ← ⌊0.5 + _u.re op.m ◇ n ← ≢m
+  op ← _b.Operator ω ◇ m ← ⌊0.5 + ℝ op.m ◇ n ← ≢m
   ~(∧/, m ∊ ¯1 1) ? "Hadamard matrix must have entries of +1 or -1." •signal "DOMAIN" ;
-  ~((m +.× ⍉m) _u.close n × _u.eye n) ? "Hadamard matrix must have orthogonal rows and columns." •signal "DOMAIN" ;
+  ~((m · ⍉m) ≈ n × 𝕀 n) ? "Hadamard matrix must have orthogonal rows and columns." •signal "DOMAIN" ;
   ~((n=1) ∨ (n=2) ∨ 0=4|n) ? "The order of a Hadamard matrix must be 1, 2, or a multiple of 4." •signal "DOMAIN" ;
   op _u.extend [["m":m ; "kind":"HadamardMatrix"] ; m ; _HAD_Z ; ["equivalence":_had_equiv]]
 }
-generate_hadamard_matrix ← {
-  n ← ⌊ₓω ◇ ~(n≥1ₓ) ∨ ((n>1ₓ) ∧ ~(_u.is_pow_2 n)) ? "Order must be a power of 2." •signal "DOMAIN" ;
-  n=1ₓ ? HadamardMatrix 1 1ρ1 ; HadamardMatrix _u.kron/ (_u.log_2 n)ρ⊂[1 1 ◇ 1 ¯1]
-}
+generate_hadamard_matrix ← {n ← ⌊ₓω ◇ ~(n≥1ₓ) ∨ ((n>1ₓ) ∧ ~(_u.is_pow_2 n)) ? "Order must be a power of 2." •signal "DOMAIN" ; n=1ₓ ? HadamardMatrix 1 1ρ1 ; HadamardMatrix ⨂/ (_u.log_2 n)ρ⊂[1 1 ◇ 1 ¯1]}

@@ -2,28 +2,25 @@
 
 _u ← •load "./utils.bpl"
 _gb ← •load "./gates_base.bpl"
+[†: ·: ℂ: ℙ: ℓ: 𝕀: 𝔻: ⨂: ≈:] ← _u
 
-_M_I ← _u.to_complex _u.eye 2ₓ
-_M_X ← _u.to_complex [0 1 ◇ 1 0]
-_M_Y ← [0 0j¯1 ◇ 0j1 0]
-_M_Z ← _u.to_complex [1 0 ◇ 0 ¯1]
-_M_H ← _u.to_complex (÷√2)×[1 1 ◇ 1 ¯1]
-_M_S ← [1 0 ◇ 0 0j1]
+_M_I ← ℂ 𝕀 2ₓ ◇ _M_X ← ℂ [0 1 ◇ 1 0] ◇ _M_Y ← [0 0j¯1 ◇ 0j1 0]
+_M_Z ← ℂ [1 0 ◇ 0 ¯1] ◇ _M_H ← ℂ (÷√2)×[1 1 ◇ 1 ¯1] ◇ _M_S ← [1 0 ◇ 0 0j1]
 
 _ctrl_m ← {
-  [u nc] ← ω ◇ u ← _u.to_complex _u.unwrap u ◇ s ← ≢u ◇ dim ← s × 2*⌊ₓnc
-  m ← _u.to_complex _u.eye dim ◇ idx ← (dim - s) + ιs ◇ ([idx idx]⌷m) ← u ◇ m
+  [u nc] ← ω ◇ u ← ℂ _u.unwrap u ◇ s ← ≢u ◇ dim ← s × 2*⌊ₓnc
+  m ← ℂ 𝕀 dim ◇ idx ← (dim - s) + ιs ◇ ([idx idx]⌷m) ← u ◇ m
 }
 [_M_CX _M_CY _M_CZ _M_CH _M_CS] ← {_ctrl_m [ω 1]}¨ [_M_X _M_Y _M_Z _M_H _M_S]
-_M_SWAP ← _u.to_complex (⊂0 2 1 3ₓ)⌷_u.eye 4ₓ
+_M_SWAP ← ℂ (⊂0 2 1 3ₓ)⌷𝕀 4ₓ
 
-_kron_pairs ← {, ω _u.kron⊗ ω}
+_kron_pairs ← {, ω ⨂⊗ ω}
 SINGLE_QUBIT_PAULI_MATRICES ← [_M_I _M_X _M_Y _M_Z]
 TWO_QUBIT_PAULI_MATRICES ← _kron_pairs SINGLE_QUBIT_PAULI_MATRICES
 SINGLE_QUBIT_CLIFFORD_MATRICES ← SINGLE_QUBIT_PAULI_MATRICES , [_M_H _M_S]
 TWO_QUBIT_CLIFFORD_MATRICES ← (_kron_pairs SINGLE_QUBIT_CLIFFORD_MATRICES) , [_M_CX _M_CY _M_CZ _M_SWAP _M_CH _M_CS]
 
-_in_mats ← {∨/ (⊂α) _u.close¨ ω}
+_in_mats ← {∨/ (⊂α) ≈¨ ω}
 _check_set ← {
   [s_1 s_2 nm] ← α ◇ k ← _u.log_2 ≢ω
   k=1 ? ω _in_mats s_1 ; k=2 ? ω _in_mats s_2 ;
@@ -39,7 +36,7 @@ _QG_Z ← [
   "sqrt":({CustomQubitGate _u.msqrt ω}) ;
   "convert_endianness":_qg_end
 ]
-_QG_O ← ["kron":({CustomQubitGate α _u.kron _u.unwrap ω}) ; "to_qasm":_no_qasm]
+_QG_O ← ["kron":({CustomQubitGate α ⨂ _u.unwrap ω}) ; "to_qasm":_no_qasm]
 
 QubitGate ← {
   bg ← _gb.BaseGate ω ◇ m ← bg.m
@@ -49,57 +46,40 @@ QubitGate ← {
 }
 CustomQubitGate ← {_u.with_draw (QubitGate ω) _u.merge_rec ["kind":"CustomQubitGate" ; "name":"CustomQubitGate"]}
 
-_fmt_q ← {
-  [op n] ← α ◇ qs ← ,ω
-  n≠≢qs ? (op," requires ",(_u.qstr n)," qubits.") •signal "LENGTH" ;
-  op," ",(2↓(∊{", q[",(_u.qstr ω),"]"}¨ qs)),";"
-}
+_fmt_q ← {[op n] ← α ◇ qs ← ,ω ◇ n≠≢qs ? (op," requires ",(_u.qstr n)," qubits.") •signal "LENGTH" ; op," ",(2↓(∊{", q[",(_u.qstr ω),"]"}¨ qs)),";"}
 _qasm ← {ω ↣ _fmt_q}
 _mk_gate ← {[nm m qf extra] ← ω ◇ _u.with_draw (QubitGate m) _u.merge_rec ["name":nm ; "to_qasm":qf] _u.merge_rec extra}
 
 [I X Y Z H] ← _mk_gate¨ [["I" _M_I (_qasm ["id" 1]) ⍬] ; ["X" _M_X (_qasm ["x" 1]) ⍬] ; ["Y" _M_Y (_qasm ["y" 1]) ⍬] ; ["Z" _M_Z (_qasm ["z" 1]) ⍬] ; ["H" _M_H (_qasm ["h" 1]) ⍬]]
 
-Phase ← {phi ← 1.0×ω ◇ _mk_gate ["Phase" ; [1 0 ◇ 0 (○phi)] ; (_qasm [("U(0, 0, ",(_u.fstr phi),")") 1]) ; ["phi":phi]]}
+Phase ← {φ ← 1.0×ω ◇ _mk_gate ["Phase" ; [1 0 ◇ 0 (○φ)] ; (_qasm [("U(0, 0, ",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
 T ← _u.with_draw (Phase 1π4) _u.merge_rec ["name":"T" ; "to_qasm":(_qasm ["t" 1])]
 S ← _u.with_draw (Phase 1π2) _u.merge_rec ["name":"S" ; "to_qasm":(_qasm ["s" 1])]
 
-RX ← {phi ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻phi ◇ s ← 0j¯1×s ◇ _mk_gate ["RX" ; [c s ◇ s c] ; (_qasm [("rx(",(_u.fstr phi),")") 1]) ; ["phi":phi]]}
-RY ← {phi ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻phi ◇ _mk_gate ["RY" ; [c (-s) ◇ s c] ; (_qasm [("ry(",(_u.fstr phi),")") 1]) ; ["phi":phi]]}
-RZ ← {phi ← 1.0×ω ◇ h ← ⊽⁻phi ◇ _mk_gate ["RZ" ; [(○-h) 0 ◇ 0 (○h)] ; (_qasm [("rz(",(_u.fstr phi),")") 1]) ; ["phi":phi]]}
+RX ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ s ← 0j¯1×s ◇ _mk_gate ["RX" ; [c s ◇ s c] ; (_qasm [("rx(",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
+RY ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ _mk_gate ["RY" ; [c (-s) ◇ s c] ; (_qasm [("ry(",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
+RZ ← {φ ← 1.0×ω ◇ h ← ⊽⁻φ ◇ _mk_gate ["RZ" ; [(○-h) 0 ◇ 0 (○h)] ; (_qasm [("rz(",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
 
-R ← {
-  [theta phi lam] ← 1.0×ω ◇ m ← (RZ lam).m +.× (RY phi).m +.× (RZ theta).m
-  _mk_gate ["R" ; m ; (_qasm [("U(",(_u.fstr theta),", ",(_u.fstr phi),", ",(_u.fstr lam),")") 1]) ; ["theta":theta ; "phi":phi ; "lam":lam]]
-}
+R ← {[θ φ λ] ← 1.0×ω ◇ m ← (RZ λ).m · (RY φ).m · (RZ θ).m ◇ _mk_gate ["R" ; m ; (_qasm [("U(",(_u.fstr θ),", ",(_u.fstr φ),", ",(_u.fstr λ),")") 1]) ; ["theta":θ ; "phi":φ ; "lam":λ]]}
 _u_3_qasm ← {q ← _u.qstr ↑,ω ◇ _u.join_nl ["rx" "ry" "rz"] {α,"(",(_u.fstr ω),") q[",q,"];"}¨ α}
-U_3 ← {
-  [theta phi delta] ← 1.0×ω ◇ m ← (RZ delta).m +.× (RY phi).m +.× (RX theta).m
-  _mk_gate ["U3" ; m ; ([theta phi delta] ↣ _u_3_qasm) ; ["theta":theta ; "phi":phi ; "delta":delta]]
-}
+U_3 ← {[θ φ δ] ← 1.0×ω ◇ m ← (RZ δ).m · (RY φ).m · (RX θ).m ◇ _mk_gate ["U3" ; m ; ([θ φ δ] ↣ _u_3_qasm) ; ["theta":θ ; "phi":φ ; "delta":δ]]}
 
-_meas_probs ← _u.probs∘_u.to_complex∘_u.unwrap
+_meas_probs ← ℙ∘ℂ∘_u.unwrap
 _meas_qasm ← {_u.join_nl {q ← _u.qstr ω ◇ "measure q[",q,"] -> c[",q,"];"}¨ ,ω}
 Measure ← _u.with_draw (QubitGate _M_I) _u.merge_rec ["kind":"Measure" ; "name":"Measure" ; "encodes":_meas_probs ; "apply":_meas_probs ; "to_qasm":_meas_qasm]
 
 [CX CY CZ CH SWAP] ← _mk_gate¨ [["CX" _M_CX (_qasm ["cx" 2]) ⍬] ; ["CY" _M_CY (_qasm ["cy" 2]) ⍬] ; ["CZ" _M_CZ (_qasm ["cz" 2]) ⍬] ; ["CH" _M_CH (_qasm ["ch" 2]) ⍬] ; ["SWAP" _M_SWAP (_qasm ["swap" 2]) ⍬]]
-
-CPhase ← {phi ← 1.0×ω ◇ _mk_gate ["CPhase" ; (_ctrl_m [(Phase phi).m ; 1]) ; (_qasm [("cp(",(_u.fstr phi),")") 2]) ; ["phi":phi]]}
+CPhase ← {φ ← 1.0×ω ◇ _mk_gate ["CPhase" ; (_ctrl_m [(Phase φ).m ; 1]) ; (_qasm [("cp(",(_u.fstr φ),")") 2]) ; ["phi":φ]]}
 CS ← _u.with_draw (CPhase 1π2) _u.merge_rec ["name":"CS"]
 CT ← _u.with_draw (CPhase 1π4) _u.merge_rec ["name":"CT"]
 
 CSwap ← _mk_gate ["CSwap" ; (_ctrl_m [_M_SWAP 1]) ; (_qasm ["cswap" 3]) ; ⍬]
 CCX ← _mk_gate ["CCX" ; (_ctrl_m [_M_X 2]) ; (_qasm ["ccx" 3]) ; ⍬]
-
-_cc_wrap ← {
-  [pre post] ← α ◇ qs ← ,ω ◇ 3≠≢qs ? "Requires 3 qubits." •signal "LENGTH" ;
-  [a b c] ← _u.qstr¨ qs
-  _u.join_nl [(pre," q[",c,"];") ; ("ccx q[",a,"], q[",b,"], q[",c,"];") ; (post," q[",c,"];")]
-}
+_cc_wrap ← {[pre post] ← α ◇ qs ← ,ω ◇ 3≠≢qs ? "Requires 3 qubits." •signal "LENGTH" ; [a b c] ← _u.qstr¨ qs ◇ _u.join_nl [(pre," q[",c,"];") ; ("ccx q[",a,"], q[",b,"], q[",c,"];") ; (post," q[",c,"];")]}
 CCY ← _mk_gate ["CCY" ; (_ctrl_m [_M_Y 2]) ; (["sdg" "s"] ↣ _cc_wrap) ; ⍬]
 CCZ ← _mk_gate ["CCZ" ; (_ctrl_m [_M_Z 2]) ; (["h" "h"] ↣ _cc_wrap) ; ⍬]
 
 CU ← {u ← QubitGate _u.unwrap ω ◇ _u.with_draw (QubitGate _ctrl_m [u.m ; 1]) _u.merge_rec ["name":"CU" ; "unitary":u ; "num_ctrl_qubits":1ₓ ; "n_target_qubits":u.num_qubits]}
-
 MCU ← {
   [u nc] ← ω ◇ nc ← ⌊ₓnc ◇ nc<1ₓ ? "MCU gate must have at least one control qubit." •signal "DOMAIN" ;
   ug ← QubitGate _u.unwrap u
@@ -109,48 +89,44 @@ MCX ← {_u.with_draw (MCU [X (⌊ₓω)]) _u.merge_rec ["name":"MCX"]}
 MCY ← {_u.with_draw (MCU [Y (⌊ₓω)]) _u.merge_rec ["name":"MCY"]}
 MCZ ← {_u.with_draw (MCU [Z (⌊ₓω)]) _u.merge_rec ["name":"MCZ"]}
 
-CR ← {th ← 1.0×ω ◇ [c s] ← 2 1○th ◇ s ← 0j¯1×s ◇ _u.with_draw (QubitGate [1 0 0 0 ◇ 0 c 0 s ◇ 0 0 1 0 ◇ 0 s 0 c]) _u.merge_rec ["name":"CR" ; "theta":th]}
-SymmetricECR ← {th ← 1.0×ω ◇ _u.with_draw (QubitGate (CR th).m +.× (CR -th).m) _u.merge_rec ["name":"SymmetricECR" ; "theta":th]}
-AsymmetricECR ← {[t_1 t_2] ← 1.0×ω ◇ _u.with_draw (QubitGate (CR t_1).m +.× (CR t_2).m) _u.merge_rec ["name":"AsymmetricECR" ; "theta1":t_1 ; "theta2":t_2]}
+CR ← {θ ← 1.0×ω ◇ [c s] ← 2 1○θ ◇ s ← 0j¯1×s ◇ _u.with_draw (QubitGate [1 0 0 0 ◇ 0 c 0 s ◇ 0 0 1 0 ◇ 0 s 0 c]) _u.merge_rec ["name":"CR" ; "theta":θ]}
+SymmetricECR ← {θ ← 1.0×ω ◇ _u.with_draw (QubitGate (CR θ).m · (CR -θ).m) _u.merge_rec ["name":"SymmetricECR" ; "theta":θ]}
+AsymmetricECR ← {[t_1 t_2] ← 1.0×ω ◇ _u.with_draw (QubitGate (CR t_1).m · (CR t_2).m) _u.merge_rec ["name":"AsymmetricECR" ; "theta1":t_1 ; "theta2":t_2]}
 
 DeutschOracle ← {
   outs ← ⌊ₓ (1=≢,ω) {α ? f←↑ω ◇ f¨ 0 1ₓ ; ω} ω
   ~((2=≢outs) ∧ ∧/ outs ∊ 0 1ₓ) ? "DeutschOracle requires a function or 2-bit truth vector." •signal "DOMAIN" ;
-  p ← [(0⊃outs) ; (1-0⊃outs) ; (2+1⊃outs) ; (3-1⊃outs)]
-  _u.with_draw (QubitGate (⊂p)⌷_u.eye 4ₓ) _u.merge_rec ["name":"DeutschOracle"]
+  _u.with_draw (QubitGate (⊂[(0⊃outs) ; (1-0⊃outs) ; (2+1⊃outs) ; (3-1⊃outs)])⌷𝕀 4ₓ) _u.merge_rec ["name":"DeutschOracle"]
 }
 
 DeutschJozsaOracle ← {
   [f nb] ← ω ◇ nb ← ⌊ₓnb ◇ ns ← 2*nb
   outs ← ⌊ₓ {[g n] ← ω ◇ 3ₓ = •nc "g" ? g¨ ιn ; g} [f ns]
   ~∧/ outs ∊ 0 1ₓ ? "Function must return 0 or 1." •signal "DOMAIN" ;
-  ones ← +/outs
-  ~((ones=0) ∨ (ones=ns) ∨ ones=⊽⁻ns) ? "Function must be constant or balanced." •signal "DOMAIN" ;
-  _u.with_draw (QubitGate _u.diag ¯1*outs) _u.merge_rec ["name":"DeutschJozsaOracle"]
+  ones ← +/outs ◇ ~((ones=0) ∨ (ones=ns) ∨ ones=⊽⁻ns) ? "Function must be constant or balanced." •signal "DOMAIN" ;
+  _u.with_draw (QubitGate 𝔻 ¯1*outs) _u.merge_rec ["name":"DeutschJozsaOracle"]
 }
 
 PhaseOracle ← {
-  s ← _u.to_complex _u.unwrap ω
+  s ← ℂ _u.unwrap ω
   1≠≢ρs ? "Target state must be 1D." •signal "RANK" ;
-  ~((_u.norm s) _u.close 1.0) ? "Target state must be normalized." •signal "DOMAIN" ;
+  ~((ℓ s) ≈ 1.0) ? "Target state must be normalized." •signal "DOMAIN" ;
   ~(_u.is_pow_2 ≢s) ? "Target state length must be a power of 2." •signal "LENGTH" ;
-  _u.with_draw (QubitGate (_u.eye ≢s) - ⊽ s ×⊗ +s) _u.merge_rec ["name":"PhaseOracle"]
+  _u.with_draw (QubitGate (𝕀 ≢s) - ⊽ s ×⊗ +s) _u.merge_rec ["name":"PhaseOracle"]
 }
 
 GroverDiffusion ← {
   nq ← ⌊ₓω ◇ nq<1ₓ ? "GroverDiffusion must have at least one qubit." •signal "DOMAIN" ;
   sz ← 2*nq ◇ eq ← (szρ1.0)÷√sz
-  _u.with_draw (QubitGate (⊽ eq ×⊗ eq) - _u.eye sz) _u.merge_rec ["name":"GroverDiffusion"]
+  _u.with_draw (QubitGate (⊽ eq ×⊗ eq) - 𝕀 sz) _u.merge_rec ["name":"GroverDiffusion"]
 }
 
 _qft_qasm ← {
-  [n inv] ← α ◇ qs ← ,ω
-  n≠≢qs ? ("OpenQASM QFT requires ",(_u.qstr n)," qubits.") •signal "LENGTH" ;
+  [n inv] ← α ◇ qs ← ,ω ◇ n≠≢qs ? ("OpenQASM QFT requires ",(_u.qstr n)," qubits.") •signal "LENGTH" ;
   nm ← inv⊃["QFT" "QFT†"] ◇ sgn ← inv⊃[1 ¯1]
   swaps ← (⌊n÷2) {0=α ? •json "[]" ; {("swap q[",(_u.qstr ω⊃qs),"], q[",(_u.qstr ((≤n)-ω)⊃qs),"];")}¨ ια} 0
   body ← _u.flat_one {
-    i ← ω ◇ js ← inv⊃[((≥i)↓ιn) ; ⌽(≥i)↓ιn]
-    h ← ⊂("h q[",(_u.qstr i⊃qs),"];")
+    i ← ω ◇ js ← inv⊃[((≥i)↓ιn) ; ⌽(≥i)↓ιn] ◇ h ← ⊂("h q[",(_u.qstr i⊃qs),"];")
     cps ← {"cu1(",(_u.fstr sgn×(π1)÷2*(ω-i)),") q[",(_u.qstr i⊃qs),"], q[",(_u.qstr ω⊃qs),"];"}¨ js
     inv⊃[(h , cps) ; (cps , h)]
   }¨ inv⊃[(ιn) ; ⌽ιn]
@@ -163,15 +139,8 @@ QFT ← {
   _mk_gate ["QFT" ; ((○(sgn×2πdim)××⊗⍨ιdim)÷√dim) ; ([n inv] ↣ _qft_qasm) ; ["inverse":inv]]
 }
 
-_parse_num ← {
-  [ok ns] ← •vfi (ω •replace ["^\s+|\s+$" ""]) •replace ["-" "¯"]
-  (1=≢ok) ∧ ↑ok ? ↑ns ; ("Cannot parse numeric parameter: ",ω) •signal "DOMAIN"
-}
-_FIXED_QASM ← [
-  "id":I ; "x":X ; "y":Y ; "z":Z ; "h":H ; "s":S ; "t":T ;
-  "cx":CX ; "cy":CY ; "cz":CZ ; "ch":CH ; "swap":SWAP ;
-  "cswap":CSwap ; "ccx":CCX ; "sdg":(Phase -1π2) ; "tdg":(Phase -1π4)
-]
+_parse_num ← {[ok ns] ← •vfi (ω •replace ["^\s+|\s+$" ""]) •replace ["-" "¯"] ◇ (1=≢ok) ∧ ↑ok ? ↑ns ; ("Cannot parse numeric parameter: ",ω) •signal "DOMAIN"}
+_FIXED_QASM ← ["id":I ; "x":X ; "y":Y ; "z":Z ; "h":H ; "s":S ; "t":T ; "cx":CX ; "cy":CY ; "cz":CZ ; "ch":CH ; "swap":SWAP ; "cswap":CSwap ; "ccx":CCX ; "sdg":(Phase -1π2) ; "tdg":(Phase -1π4)]
 _PARAM_QASM ← ["rx":RX ; "ry":RY ; "rz":RZ ; "cp":CPhase ; "cu1":CPhase ; "p":Phase]
 
 from_qasm ← {
@@ -182,8 +151,7 @@ from_qasm ← {
   0=≢m.groups ? ("Unsupported OpenQASM instruction: ",s) •signal "DOMAIN" ;
   [nm pstr qstr] ← 0⊃m.groups ◇ qms ← (qstr •r "q\[(\d+)\]").groups
   0=≢qms ? ("No qubit register found in: ",s) •signal "DOMAIN" ;
-  qs ← {⌊ₓ_parse_num ↑ω}¨ qms
-  ps ← (0<≢pstr) {α ? _parse_num¨ (ω≠',')⊆ω ; ⍬} pstr
+  qs ← {⌊ₓ_parse_num ↑ω}¨ qms ◇ ps ← (0<≢pstr) {α ? _parse_num¨ (ω≠',')⊆ω ; ⍬} pstr
   (⊂nm) ∊ ι₀_PARAM_QASM ? f ← nm⊃_PARAM_QASM ◇ [(f ↑ps) qs] ;
   nm≡"U" ? [((3=≢ps)⊃[(Phase ↑ps) ; (R ps)]) qs] ;
   nm≡"u3" ? [(U_3 ps) qs] ;

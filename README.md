@@ -70,7 +70,7 @@ ad_stine ← ad_choi.to_stinespring 0
 | Module | Contents |
 |----|----|
 | `constants` | CODATA physical constants ($h, \hbar, k_B, c, e, \mu_0, \varepsilon_0$) |
-| `utils` | Linear-algebra & record helpers, QASM formatting, state validation, measurement sampling, `matrix_heatmap` (`•plot`), `bloch` (`•svg`), `draw_circuit` (`•svg`) |
+| `utils` | Unicode math symbols (`†`, `·`, `⨂`, `≈`, `𝕀`, `𝔻`, `τ`, `‖`, `ℂ`, `ℝ`, `ℑ`, `∠`, `ℙ`, `ℓ`), record binding, QASM formatting, measurement, `matrix_heatmap`, `bloch`, `draw_circuit` |
 | `base` | `Operator`, `HermitianOperator` |
 | `gates_base` | `BaseGate`, `GlobalPhase`, phase presets |
 | `gates_qubit` | `QubitGate`, `CustomQubitGate`, single- & multi-qubit gates, oracles, `QFT`, `from_qasm` |

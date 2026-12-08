@@ -76,7 +76,11 @@ ad_stine ← ad_choi.to_stinespring 0
 | `gates_qudit` | Qutrit ($d=3$), Ququart ($d=4$), and Qupent ($d=5$) gates |
 | `quantum_info` | `Statevector` + presets, `DensityMatrix`, `GibbsState`, `Hamiltonian`, `IsingHamiltonian`, `HeisenbergHamiltonian`, `HadamardMatrix`, `generate_hadamard_matrix` |
 | `channels` | `SuperOperator`, `QuantumChannel`, `QubitResetChannel`, `DepolarizingChannel`, `PauliNoiseChannel`, `CompletelyDephasingChannel`, `AmplitudeDampingChannel`, `PhaseFlipChannel` |
-| `circuits` | `Concat`, `Circuit`, `convert_to_qasm`, `convert_to_matrix`, `BellStates`, `GHZStates`, `WStateCircuit`, `Grover`, `Deutsch`, `DeutschJozsa` |
+| `circuits` | `Concat`, `Circuit`, `convert_to_qasm`, `BellStates`, `GHZStates`, `WStateCircuit`, `Grover`, `Deutsch`, `DeutschJozsa` |
+
+## Example Notebooks
+
+See [`ex_nbs/`](ex_nbs/) for native BPL ports of the `skq` tutorial notebooks (`bell_state.ipynb` and `single_qubit_interference.ipynb`).
 
 ## Bug Fixes Relative to Original `skq`
 

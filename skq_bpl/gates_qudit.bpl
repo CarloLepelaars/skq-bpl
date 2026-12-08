@@ -2,7 +2,6 @@
 
 _b ← •load "./base.bpl"
 _gb ← •load "./gates_base.bpl"
-_gq ← •load "./gates_qubit.bpl"
 
 _cnt_fn ← ⊢
 _multi_fn ← 1<⊢
@@ -18,19 +17,7 @@ _qudit_base ← {
   bg _b.merge_rec ["kind":k_nm ; "name":k_nm] _b.merge_rec (cnt _b.bind_z mz)
 }
 
-_qt_to_qb ← {
-  dq ← ≢ω
-  nq ← ⌈2⊛dq
-  m ← _b.to_complex _b.eye 2*nq
-  idx ← ιdq
-  ([idx idx]⌷m) ← ω
-  _gq.CustomQubitGate m
-}
-
-QutritGate ← {
-  g ← _qudit_base [3ₓ "QutritGate" "num_qutrits" "is_multi_qutrit" ω]
-  g _b.merge_rec ["qutrit_to_qubit":(g.m _b.on _qt_to_qb)]
-}
+QutritGate ← {_qudit_base [3ₓ "QutritGate" "num_qutrits" "is_multi_qutrit" ω]}
 
 _dft ← {(○(2πω)××⊗⍨ιω)÷√ω}
 

@@ -3,6 +3,8 @@
 - This project is a native BPL (BasedPL) port of [skq](https://github.com/CarloLepelaars/skq) (Scientific Toolkit for Quantum Computing).
 - Do not modify the original `skq` repository; all work belongs in `skq-bpl`.
 - Keep the code as compact, idiomatic, and self-contained as possible using native BPL (`%%bpl` magic cells exported to `.bpl` modules via `nbdev-export`) with zero runtime dependencies beyond `basedpl`.
+- Only keep OpenQASM 2.0 conversion (`to_qasm`, `from_qasm`, `convert_to_qasm`); do not add Qiskit, PennyLane, or other external framework conversion schemes.
+- Library notebooks live in `nbs/`; ported example notebooks live in `ex_nbs/`.
 - Fix bugs present in the original `skq` implementation (e.g. `MCY` complex truncation, `Statevector.magnitude` missing return, `DensityMatrix.trace_norm` / `distance`, `QuantumChannel` Choi-Kraus-Stinespring conversions, `Concat.encodes` / `decodes` left-multiplication and adjoint, `WState` rotation angle sign, `HadamardMatrix` order-1 and independent sign flips, `GibbsState` overflow/class-mutation/heat-capacity, `Measure.to_qasm` qubit indices, `CCY.to_qasm` decomposition).
 - Run `nbdev-prepare` before pushing anything.
 

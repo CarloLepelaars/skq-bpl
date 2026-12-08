@@ -35,4 +35,4 @@ circuits ← •load "./circuits.bpl"
 [SuperOperator: QuantumChannel: QubitResetChannel: DepolarizingChannel: PauliNoiseChannel: CompletelyDephasingChannel: AmplitudeDampingChannel: PhaseFlipChannel:] ← channels
 
 ⍝ Circuits & algorithms
-[Concat: Circuit: convert_to_qasm: convert_to_matrix: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← circuits
+[Concat: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← circuits

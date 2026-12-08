@@ -64,18 +64,10 @@ convert_to_qasm ← {
   _join_nl hdr , body
 }
 
-convert_to_matrix ← {
-  circ ← ω
-  gs ← circ.gates ◇ nq ← circ.num_qubits
-  _run ← {[u i] ← ω ◇ i≥≢gs ? u ; g ← i⊃gs ◇ nm ← ("name" _b.has_key g) {α ? ω.name ; ""} g ◇ nm≡"Measure" ? ∇ [u ; i+1ₓ] ; ∇ [(g.m +.× u) ; i+1ₓ]}
-  _run [(_b.to_complex _b.eye 2*nq) ; 0ₓ]
-}
-
 _circ_conv ← {
-  fw ← ω
+  fw ← (0≡ω)⊃[ω "qasm"]
   fw≡"qasm" ? convert_to_qasm α ;
-  fw≡"matrix" ? convert_to_matrix α ;
-  ("Invalid framework '",fw,"'. Supported frameworks: 'qasm', 'matrix'.") •signal "DOMAIN"
+  ("Invalid framework '",fw,"'. Only 'qasm' is supported.") •signal "DOMAIN"
 }
 
 Circuit ← {
@@ -84,7 +76,7 @@ Circuit ← {
   nq ← ⌈/ {ω.num_qubits}¨ gs
   base_c ← ["kind":"Circuit" ; "name":"Circuit" ; "gates":gs ; "num_qubits":nq]
   m_o ← ["encodes":_circ_enc ; "decodes":_circ_dec ; "apply":_circ_enc]
-  base_c _b.merge_rec (gs _b.bind_o m_o) _b.merge_rec ["convert":(base_c ↣ _circ_conv) ; "to_qasm":(base_c _b.on convert_to_qasm) ; "to_matrix":(base_c _b.on convert_to_matrix)]
+  base_c _b.merge_rec (gs _b.bind_o m_o) _b.merge_rec ["convert":(base_c ↣ _circ_conv) ; "to_qasm":(base_c _b.on convert_to_qasm)]
 }
 
 _bell_op ← {Circuit [(Concat [_gq.H _gq.I]) _gq.CX]}

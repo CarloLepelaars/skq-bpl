@@ -11,4 +11,4 @@ _m ← •load "./skq_bpl/skq_bpl.bpl"
 [QutritGate: QutritI: QutritX: QutritY: QutritZ: QutritH: QutritT: QutritR: QutritPhase: QutritS: QutritMI: QutritCXA: QutritCXB: QutritCXC: QutritSWAP: QuquartGate: QuquartI: QuquartX: QuquartZ: QuquartH: QuquartT: QupentGate: QupentI: QupentX: QupentZ: QupentH: QupentT:] ← _m
 [Statevector: ZeroState: OneState: PlusState: MinusState: PhiPlusState: PhiMinusState: PsiPlusState: PsiMinusState: GHZState: WState: DensityMatrix: from_probabilities: GibbsState: Hamiltonian: IsingHamiltonian: HeisenbergHamiltonian: HadamardMatrix: generate_hadamard_matrix:] ← _m
 [SuperOperator: QuantumChannel: QubitResetChannel: DepolarizingChannel: PauliNoiseChannel: CompletelyDephasingChannel: AmplitudeDampingChannel: PhaseFlipChannel:] ← _m
-[Concat: Circuit: convert_to_qasm: convert_to_matrix: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← _m
+[Concat: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← _m

@@ -24,7 +24,7 @@ diag ← {ω × =⊗⍨ι≢ω}
 dagger ← +⍉
 tr ← (+/)∘(0 0↣⍉)
 frob ← √∘(+/)∘,∘⊼∘|
-kron ← {((ρ α)×ρ ω)ρ 0 2 1 3⍉ α ×⊗ ω}
+kron ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
 
 close ← {
   α ← 1e¯8
@@ -88,21 +88,21 @@ bloch_coords ← {
 
 _proj ← {[x y z] ← ω ◇ [160 + 110×(y - 0.35×x) ; 160 - 110×(z - 0.25×x)]}
 _d_1 ← {⍕0.1×⌊0.5+10×ω}
-_sline ← {[a b col w dash] ← ω ◇ ["tag":"line" ; "attrs":["x1":(_d_1 a₀) ; "y1":(_d_1 a₁) ; "x2":(_d_1 b₀) ; "y2":(_d_1 b₁) ; "stroke":col ; "stroke-width":(⍕w) ; "stroke-dasharray":dash]]}
+_sline ← {[a b col w dash] ← ω ◇ ["tag":"line" ; "attrs":["x1":(_d_1 a₀) ; "y1":(_d_1 a₁) ; "x2":(_d_1 b₀) ; "y2":(_d_1 b₁) ; "stroke":col ; "stroke-width":(⍕w) ; "stroke-dasharray":dash] ; "children":⍬]}
 _stxt ← {[p lbl] ← ω ◇ ["tag":"text" ; "attrs":["x":(_d_1 p₀) ; "y":(_d_1 p₁) ; "fill":"#0f172a" ; "font-size":"13" ; "font-family":"monospace" ; "text-anchor":"middle"] ; "children":[lbl]]}
 
 bloch ← {
   o ← _proj 0 0 0 ◇ tip ← _proj bloch_coords ω
   [pz mz px mx py my] ← _proj¨ [0 0 1 ; 0 0 ¯1 ; 1 0 0 ; ¯1 0 0 ; 0 1 0 ; 0 ¯1 0]
   elems ← [
-    ["tag":"circle" ; "attrs":["cx":"160" ; "cy":"160" ; "r":"110" ; "fill":"#e8f1fb" ; "fill-opacity":"0.55" ; "stroke":"#3b82f6" ; "stroke-width":"1.5"]] ;
-    ["tag":"ellipse" ; "attrs":["cx":"160" ; "cy":"160" ; "rx":"110" ; "ry":"32" ; "fill":"none" ; "stroke":"#64748b" ; "stroke-dasharray":"4,4"]] ;
+    ["tag":"circle" ; "attrs":["cx":"160" ; "cy":"160" ; "r":"110" ; "fill":"#e8f1fb" ; "fill-opacity":"0.55" ; "stroke":"#3b82f6" ; "stroke-width":"1.5"] ; "children":⍬] ;
+    ["tag":"ellipse" ; "attrs":["cx":"160" ; "cy":"160" ; "rx":"110" ; "ry":"32" ; "fill":"none" ; "stroke":"#64748b" ; "stroke-dasharray":"4,4"] ; "children":⍬] ;
     _sline [mz pz "#334155" 1.2 ""] ; _sline [my py "#334155" 1.2 ""] ; _sline [mx px "#334155" 1.2 "3,3"] ;
     _sline [o tip "#16a34a" 3.5 ""] ;
-    ["tag":"circle" ; "attrs":["cx":(_d_1 tip₀) ; "cy":(_d_1 tip₁) ; "r":"5" ; "fill":"#16a34a"]] ;
+    ["tag":"circle" ; "attrs":["cx":(_d_1 tip₀) ; "cy":(_d_1 tip₁) ; "r":"5" ; "fill":"#16a34a"] ; "children":⍬] ;
     _stxt [(pz + 0 ¯10) "|0⟩"] ; _stxt [(mz + 0 16) "|1⟩"] ;
     _stxt [(px + ¯16 14) "|+⟩"] ; _stxt [(mx + 16 ¯6) "|-⟩"] ;
     _stxt [(py + 18 4) "|i⟩"] ; _stxt [(my + ¯20 4) "|-i⟩"]
   ]
-  •svg ["tag":"svg" ; "attrs":["viewBox":"0 0 320 320" ; "width":"320" ; "height":"320"] ; "children":elems]
+  ["viewBox":"0 0 320 320" ; "width":"320" ; "height":"320"] •svg elems
 }

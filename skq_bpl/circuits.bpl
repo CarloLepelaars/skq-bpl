@@ -75,6 +75,7 @@ WState ← WStateCircuit
 
 _h_layer ← {n ← ⌊ₓω ◇ n=1ₓ ? _gq.H ; Concat nρ⊂_gq.H}
 _opt_meas ← {α ? ω , ⊂_gq.Measure ; ω}
+_eval_df ← {[g _] ← ω ◇ 3ₓ = •nc "g" ? g¨ 0 1ₓ ; g}
 
 Grover ← ["circuit":({
   [tgt nq nit meas] ← (4=≢ω)⊃[(ω,$t) ; ω] ◇ nq ← ⌊ₓnq ◇ nit ← ⌊ₓnit
@@ -85,7 +86,7 @@ Grover ← ["circuit":({
 Deutsch ← ["circuit":({
   has_m ← (2=≢ω) ∧ "bool"≡(•storage 1⊃ω).kind
   [f meas] ← has_m {α ? [0⊃ω ; 1⊃ω] ; [ω $t]} ω
-  Circuit meas _opt_meas [(Concat [_gq.I _gq.X]) ; (Concat [_gq.H _gq.H]) ; (_gq.DeutschOracle f) ; (Concat [_gq.H _gq.I])]
+  Circuit meas _opt_meas [(Concat [_gq.I _gq.X]) ; (Concat [_gq.H _gq.H]) ; (_gq.DeutschOracle _eval_df [f ; 0]) ; (Concat [_gq.H _gq.I])]
 })]
 
 DeutschJozsa ← ["circuit":({

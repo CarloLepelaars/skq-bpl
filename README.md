@@ -81,19 +81,6 @@ ad_stine ← ad_choi.to_stinespring 0
 
 See [`ex_nbs/`](ex_nbs/) for native BPL ports of the `skq` tutorial notebooks (`bell_state.ipynb` and `single_qubit_interference.ipynb`).
 
-## Bug Fixes Relative to Original `skq`
-
-1.  **`MCY` complex truncation & class mutation**: `MCX`, `MCY`, `MCZ` now preserve complex entries and store `num_ctrl_qubits` per instance.
-2.  **`QuantumChannel` Choi / Stinespring / Kraus conversions**: Uses the exact Choi-Jamiołkowski isomorphism $J = \sum_a |K_a\rangle\!\rangle\langle\!\langle K_a|$ with $\operatorname{Tr}_{\text{out}}(J) = I_d$, so all 6 conversions round-trip accurately even for non-Hermitian channels like `AmplitudeDampingChannel` and `QubitResetChannel`.
-3.  **`Concat.encodes` & `Concat.decodes`**: Uses standard left-multiplication $U|\psi\rangle$ and exact adjoint $U^\dagger|\psi\rangle$, fixing transposed non-symmetric layers and broken multi-gate decoding.
-4.  **`WStateCircuit` angle sign**: Uses $\theta = +2\arccos(1/\sqrt{3})$ so both simulation and OpenQASM match $(|001\rangle + |010\rangle + |100\rangle)/\sqrt{3}$.
-5.  **`BellStates.phi_minus` phase**: Uses `Concat [Z I]` to produce exact $|\Psi^-\rangle$ without a spurious global $-1$ phase.
-6.  **`Statevector.magnitude` & `convert_endianness`**: Returns the state norm (instead of `None`) and provides true bit-reversal endianness permutation.
-7.  **`DensityMatrix.trace_norm`, `distance`, & PSD tolerance**: Computes exact Schatten 1-norm $\sum \sigma_i$ and trace distance $\frac{1}{2}\|\rho - \sigma\|_1$, with floating-point tolerance for PSD validation.
-8.  **`GibbsState` stability & heat capacity**: Shifts eigenvalues by $E_{\min}$ to prevent overflow at low temperatures, stores per-instance fields, and includes $k_B$ in `heat_capacity`.
-9.  **`HadamardMatrix` order 1 & equivalence**: Fixes infinite recursion in `generate_hadamard_matrix 1` and checks equivalence under independent row/column sign flips.
-10. **`Measure.to_qasm`, `CCY.to_qasm`, `measure_state`, & `is_pauli`/`is_clifford`**: Uses actual qubit indices in `Measure.to_qasm`, exact `sdg; ccx; s` for `CCY.to_qasm`, arbitrary $2^n$ sampling in `measure_state`, and proper `"UNSUPPORTED"` signaling on $>2$-qubit Pauli/Clifford checks.
-
 ## License
 
 Apache License 2.0 (matching original `skq`).

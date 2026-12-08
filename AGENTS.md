@@ -10,8 +10,8 @@
 
 # BPL Craft
 
-- **Think in arrays, glyphs, and tacit compositions** — prefer tacit trains, `∘` (atop), `↣` (before), `↢` (after), `⍥` (over), `⍨` (self/commute), `⍤` (rank), `⊘` (valences), `¨` (each), and `/` (reduce) over explicit loops.
-- **No `.py` / `.np` escape hatches** — stay 100% in native BPL (`•plot`, `•svg`, `•decompose`, `•rand`, `•signal` / `::`).
+- **Think in arrays, glyphs, and tacit compositions** — prefer tacit trains, `∘` (atop), `↣` (before), `↢` (after), `⍥` (over), `⍨` (self/commute), `⍤` (rank), `⊘` (valences), `⍚` (agenda), `⍸` (interval index), `≤`/`≥` (dec/inc), `¨` (each), and `/` (reduce) over explicit loops.
+- **No `.py` / `.np` escape hatches** — stay 100% in native BPL (`•element`, `•svg`, `•plot`, `•decompose`, `•rand`, `•signal` / `::`).
 - **Put shared helpers in `utils.bpl`** — linear algebra, record binding (`extend`), QASM formatting, and quantum utilities.
 - **Watch silent traps**:
   - Cast to float (`1.0×`) before `÷` on fixed-width integers (`ₓ`) when float results are expected.

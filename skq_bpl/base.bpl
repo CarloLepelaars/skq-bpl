@@ -2,18 +2,18 @@
 
 _u ← •load "./utils.bpl"
 
-_op_eq ← {b ← _u.unwrap ω ◇ (ρα)≢ρb ? $f ; ∧/, (|α-b) ≤ 1e¯8}
+_op_eq ← {b ← _u.unwrap ω ◇ α ≢⍥ρ b ? $f ; ∧/, (|α-b) ≤ 1e¯8}
 _op_commute ← {
   b ← _u.unwrap ω
   2≠≢ρb ? "Other object must be a valid 2D Operator." •signal "DOMAIN" ;
-  (≢α) ≠ ≢b ? "Operators must have the same dimension." •signal "LENGTH" ;
-  _u.close [(α +.× b) ; b +.× α]
+  α ≠⍥≢ b ? "Operators must have the same dimension." •signal "LENGTH" ;
+  (α +.× b) _u.close b +.× α
 }
 _op_enc ← {α +.× _u.to_complex _u.unwrap ω}
-_op_dec ← {(_u.dagger α) +.× _u.to_complex _u.unwrap ω}
+_op_dec ← {(+⍉α) +.× _u.to_complex _u.unwrap ω}
 
 _OP_Z ← [
-  "is_square":({(0⊃ρω)=1⊃ρω}) ; "is_2d":({2=≢ρω}) ;
+  "is_square":(=/∘ρ) ; "is_2d":((2=≢)∘ρ) ;
   "is_hermitian":_u.is_hermitian_m ; "is_identity":_u.is_identity_m ;
   "num_levels":(⌊ₓ∘≢) ; "trace":_u.tr ; "conjugate_transpose":_u.dagger ;
   "eigenvalues":_u.eigvals_m ; "eigenvectors":_u.eigvecs_m ; "frobenius_norm":_u.frob
@@ -28,9 +28,8 @@ _OP_O ← [
 Operator ← {
   m ← _u.to_complex _u.unwrap ω
   2≠≢ρm ? "Quantum operator must be a 2D matrix." •signal "RANK" ;
-  [r c] ← ρm
-  r≠c ? "Quantum operator must be a square matrix." •signal "LENGTH" ;
-  r<1 ? "Operator must be at least a 1x1 matrix." •signal "DOMAIN" ;
+  ~(=/ρm) ? "Quantum operator must be a square matrix." •signal "LENGTH" ;
+  1>≢m ? "Operator must be at least a 1x1 matrix." •signal "DOMAIN" ;
   ["m":m ; "kind":"Operator" ; "shape":(ρm)] _u.extend [⍬ ; m ; _OP_Z ; _OP_O]
 }
 

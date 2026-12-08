@@ -8,6 +8,7 @@ bind_o ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] ↣ _ao}¨ :ω)}
 
 is_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ "mixed"}
 has_key ← {is_rec ω ? (⊂α) ∊ ι₀ω ; $f}
+get_or ← {[k d] ← α ◇ k has_key ω ? k⊃ω ; d}
 unwrap ← {"m" has_key ω ? ω.m ; ω}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
 extend ← {[f st mz mo] ← ω ◇ α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}
@@ -26,18 +27,10 @@ tr ← (+/)∘(0 0↣⍉)
 frob ← √∘(+/)∘,∘⊼∘|
 kron ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
 
-close ← {
-  α ← 1e¯8
-  [a b] ← ω
-  (ρa) ≢ ρb ? $f ;
-  ∧/, (|a-b) ≤ α + 1e¯5×|b
-}
+_close ← {α ≢⍥ρ ω ? $f ; ∧/, (|α-ω) ≤ 1e¯8 + 1e¯5×|ω}
+close ← {(0⊃ω) _close 1⊃ω} ⊘ _close
 
-is_pow_n ← {
-  n ← ⌊ₓα ◇ x ← ⌊ₓω
-  (n<2ₓ) ∨ x<1ₓ ? $f ;
-  {0=n|ω ? ∇ ω÷n ; ω=1ₓ} x
-}
+is_pow_n ← {n ← ⌊ₓα ◇ x ← ⌊ₓω ◇ (n<2ₓ) ∨ x<1ₓ ? $f ; {0=n|ω ? ∇ ω÷n ; ω=1ₓ} x}
 is_pow_2 ← {2 is_pow_n ω}
 log_2 ← {⌊ₓ0.5 + 2⊛ω}
 endian_perm ← {2⊥⌽(ωρ2)⊤ι2*ω}
@@ -49,13 +42,13 @@ msqrt ← √ mfn
 mexpm ← * mfn
 psd_sqrt ← {√0⌈re ω} mfn
 
-is_hermitian_m ← {close [ω ; dagger ω]}
-is_unitary_m ← {close [(ω +.× dagger ω) ; eye ≢ω]}
-is_identity_m ← {close [ω ; eye ≢ω]}
-is_psd_m ← {∧/ (re eigvals_m ω) ≥ ¯1e¯10}
+is_hermitian_m ← ⊢ close +⍉
+is_unitary_m ← (⊢ +.× +⍉) close eye∘≢
+is_identity_m ← ⊢ close eye∘≢
+is_psd_m ← ∧/∘(¯1e¯10≤)∘re∘eigvals_m
 
 nl ← ,•ucs 10ₓ
-qstr ← {•json⁻ ⌊ₓω}
+qstr ← •json⁻∘(⌊ₓ)
 fstr ← {x ← 1.0×ω ◇ x=0 ? "0" ; •json⁻ x}
 join_nl ← {(0=≢ω) ? "" ; 1↓∊(nl,)¨ω}
 flat_one ← {(0=≢ω) ? •json "[]" ; ,/ ω}
@@ -63,16 +56,20 @@ flat_one ← {(0=≢ω) ? •json "[]" ; ,/ ω}
 check_quantum_state_array ← {
   x ← unwrap ω
   2≠≢ρx ? "Input must be a 2D array." •signal "RANK" ;
-  ~(close [(norm⍤1 x) ; (≢x)ρ1.0]) ? "Input state vectors must be normalized." •signal "DOMAIN" ;
+  ~((norm⍤1 x) close (≢x)ρ1.0) ? "Input state vectors must be normalized." •signal "DOMAIN" ;
   n ← 1⊃ρx
   ~(is_pow_2 n) ? ("Expected power-of-2 state vector length, got ",⍕n) •signal "LENGTH" ;
   $t
 }
-
 to_bitstring ← {s ← "01"⌷⍨⊂⌊ₓω ◇ 1=≢ρω ? s ; ↓s}
-
-sample_probs ← {(≢ω-1) ⌊ +/ (+\ω) ≤ α}
+sample_probs ← {(≤≢ω) ⌊ (+\ω)⍸α}
 measure_state ← {(¿0.0) sample_probs probs unwrap ω} ⊘ {(α.roll 0.0) sample_probs probs unwrap ω}
+
+_el_line ← •element "line"
+_el_rect ← •element "rect"
+_el_circ ← •element "circle"
+_el_elps ← •element "ellipse"
+_el_text ← •element "text"
 
 matrix_heatmap ← {
   α ← "Matrix Heatmap"
@@ -82,27 +79,79 @@ matrix_heatmap ← {
 bloch_coords ← {
   s ← to_complex unwrap ω
   2≠≢s ? "Bloch sphere requires a single-qubit state vector of length 2." •signal "LENGTH" ;
-  [a b] ← s ◇ th ← ⊽ 2○⁻ (1⌊|a) ◇ ph ← (angle b) - angle a
-  [(1○th)×2○ph ; (1○th)×1○ph ; 2○th]
+  [a b] ← s ◇ th ← ⊽2○⁻1⌊|a ◇ ph ← (angle b) - angle a
+  ((1○th)×2 1○ph),2○th
 }
 
 _proj ← {[x y z] ← ω ◇ [160 + 110×(y - 0.35×x) ; 160 - 110×(z - 0.25×x)]}
-_d_1 ← {⍕0.1×⌊0.5+10×ω}
-_sline ← {[a b col w dash] ← ω ◇ ["tag":"line" ; "attrs":["x1":(_d_1 a₀) ; "y1":(_d_1 a₁) ; "x2":(_d_1 b₀) ; "y2":(_d_1 b₁) ; "stroke":col ; "stroke-width":(⍕w) ; "stroke-dasharray":dash] ; "children":⍬]}
-_stxt ← {[p lbl] ← ω ◇ ["tag":"text" ; "attrs":["x":(_d_1 p₀) ; "y":(_d_1 p₁) ; "fill":"#0f172a" ; "font-size":"13" ; "font-family":"monospace" ; "text-anchor":"middle"] ; "children":[lbl]]}
+_bline ← {[a b col w dash] ← ω ◇ _el_line ["x1":a₀ "y1":a₁ "x2":b₀ "y2":b₁ "stroke":col "stroke-width":w "stroke-dasharray":dash]}
+_btxt ← {[p lbl] ← ω ◇ ["x":p₀ "y":p₁ "fill":"#0f172a" "font-size":13 "font-family":"monospace" "text-anchor":"middle"] _el_text lbl}
 
 bloch ← {
   o ← _proj 0 0 0 ◇ tip ← _proj bloch_coords ω
   [pz mz px mx py my] ← _proj¨ [0 0 1 ; 0 0 ¯1 ; 1 0 0 ; ¯1 0 0 ; 0 1 0 ; 0 ¯1 0]
-  elems ← [
-    ["tag":"circle" ; "attrs":["cx":"160" ; "cy":"160" ; "r":"110" ; "fill":"#e8f1fb" ; "fill-opacity":"0.55" ; "stroke":"#3b82f6" ; "stroke-width":"1.5"] ; "children":⍬] ;
-    ["tag":"ellipse" ; "attrs":["cx":"160" ; "cy":"160" ; "rx":"110" ; "ry":"32" ; "fill":"none" ; "stroke":"#64748b" ; "stroke-dasharray":"4,4"] ; "children":⍬] ;
-    _sline [mz pz "#334155" 1.2 ""] ; _sline [my py "#334155" 1.2 ""] ; _sline [mx px "#334155" 1.2 "3,3"] ;
-    _sline [o tip "#16a34a" 3.5 ""] ;
-    ["tag":"circle" ; "attrs":["cx":(_d_1 tip₀) ; "cy":(_d_1 tip₁) ; "r":"5" ; "fill":"#16a34a"] ; "children":⍬] ;
-    _stxt [(pz + 0 ¯10) "|0⟩"] ; _stxt [(mz + 0 16) "|1⟩"] ;
-    _stxt [(px + ¯16 14) "|+⟩"] ; _stxt [(mx + 16 ¯6) "|-⟩"] ;
-    _stxt [(py + 18 4) "|i⟩"] ; _stxt [(my + ¯20 4) "|-i⟩"]
+  ["viewBox":"0 0 320 320" "width":320 "height":320] •svg [
+    _el_circ ["cx":160 "cy":160 "r":110 "fill":"#e8f1fb" "fill-opacity":0.55 "stroke":"#3b82f6" "stroke-width":1.5] ;
+    _el_elps ["cx":160 "cy":160 "rx":110 "ry":32 "fill":"none" "stroke":"#64748b" "stroke-dasharray":"4,4"] ;
+    _bline [mz pz "#334155" 1.2 ""] ; _bline [my py "#334155" 1.2 ""] ; _bline [mx px "#334155" 1.2 "3,3"] ;
+    _bline [o tip "#16a34a" 3.5 ""] ;
+    _el_circ ["cx":tip₀ "cy":tip₁ "r":5 "fill":"#16a34a"] ;
+    _btxt [(pz + 0 ¯10) "|0⟩"] ; _btxt [(mz + 0 16) "|1⟩"] ;
+    _btxt [(px + ¯16 14) "|+⟩"] ; _btxt [(mx + 16 ¯6) "|-⟩"] ;
+    _btxt [(py + 18 4) "|i⟩"] ; _btxt [(my + ¯20 4) "|-i⟩"]
   ]
-  ["viewBox":"0 0 320 320" ; "width":"320" ; "height":"320"] •svg elems
 }
+
+_wy ← {34 + 44×ω}
+_L_MAP ← ["PhaseOracle":"Oracle" ; "GroverDiffusion":"Diff" ; "DeutschOracle":"U_f" ; "DeutschJozsaOracle":"U_f" ; "CustomQubitGate":"U" ; "QubitGate":"U"]
+_CTRL_BOX ← ["CY":"Y" ; "CZ":"Z" ; "CH":"H" ; "CS":"S" ; "CT":"T" ; "CPhase":"P" ; "CCY":"Y" ; "CCZ":"Z" ; "CU":"U" ; "MCU":"U" ; "MCX":"X" ; "MCY":"Y" ; "MCZ":"Z"]
+
+_glbl ← {
+  nm ← ["name" "U"] get_or ω
+  (nm≡"QFT") ∧ ("inverse" has_key ω) ? ω.inverse⊃["QFT" "QFT†"] ;
+  (⊂nm) ∊ ι₀_L_MAP ? nm⊃_L_MAP ; nm
+}
+_gcol ← {
+  (⊂ω) ∊ ["X" "Y" "Z" "H" "RX" "RY" "RZ" "R" "U3"] ? "#3b82f6" ;
+  (⊂ω) ∊ ["S" "T" "Phase" "CS" "CT" "CPhase"] ? "#8b5cf6" ;
+  ω≡"Measure" ? "#334155" ; "#0d9488"
+}
+_dx ← {[x y] ← ω ◇ [_el_line ["x1":(x-7) "y1":(y-7) "x2":(x+7) "y2":(y+7) "stroke":"#0f172a" "stroke-width":2] ; _el_line ["x1":(x-7) "y1":(y+7) "x2":(x+7) "y2":(y-7) "stroke":"#0f172a" "stroke-width":2]]}
+_dplus ← {[x y] ← ω ◇ [_el_circ ["cx":x "cy":y "r":12 "fill":"#ffffff" "stroke":"#2563eb" "stroke-width":2] ; _el_line ["x1":(x-12) "y1":y "x2":(x+12) "y2":y "stroke":"#2563eb" "stroke-width":2] ; _el_line ["x1":x "y1":(y-12) "x2":x "y2":(y+12) "stroke":"#2563eb" "stroke-width":2]]}
+_dbox ← {
+  [x y_0 y_1 lbl fill] ← ω ◇ w ← 28⌈12 + 8×≢lbl ◇ h ← (y_1 - y_0) + 28
+  [_el_rect ["x":(x - ⊽⁻w) "y":(y_0 - 14) "width":w "height":h "rx":5 "fill":fill "stroke":"#0f172a" "stroke-width":1.2] ;
+   ["x":x "y":(4 + ⊽⁻(y_0 + y_1)) "fill":"#ffffff" "font-size":12 "font-family":"monospace" "font-weight":"bold" "text-anchor":"middle"] _el_text lbl]
+}
+_dctrl ← {
+  [x off nc k t_els] ← ω ◇ y_0 ← _wy off ◇ y_1 ← _wy (off + ≤k)
+  (⊂_el_line ["x1":x "y1":y_0 "x2":x "y2":y_1 "stroke":"#2563eb" "stroke-width":2]) , ({_el_circ ["cx":x "cy":(_wy ω) "r":5 "fill":"#2563eb"]}¨ off + ιnc) , t_els
+}
+_dgate ← {
+  [g off nq x skip_i] ← ω ◇ nm ← ["name" "U"] get_or g ◇ k ← g.num_qubits ◇ y_0 ← _wy off ◇ y_1 ← _wy (off + ≤k)
+  skip_i ∧ nm≡"I" ? ⍬ ;
+  nm≡"Measure" ? flat_one {_dbox [x (_wy ω) (_wy ω) "M" "#334155"]}¨ ιnq ;
+  nm≡"SWAP" ? (⊂_el_line ["x1":x "y1":y_0 "x2":x "y2":y_1 "stroke":"#0f172a" "stroke-width":2]) , (_dx [x y_0]) , _dx [x y_1] ;
+  nm≡"CSwap" ? _dctrl [x off 1ₓ k ((_dx [x (_wy ≥off)]) , _dx [x y_1])] ;
+  (⊂nm) ∊ ["CX" "CCX"] ? _dctrl [x off (≤k) k (_dplus [x y_1])] ;
+  (⊂nm) ∊ ι₀_CTRL_BOX ? nc ← ["num_ctrl_qubits" (((⊂nm) ∊ ["CCY" "CCZ"])⊃[1ₓ 2ₓ])] get_or g ◇ _dctrl [x off nc k (_dbox [x (_wy off+nc) y_1 (nm⊃_CTRL_BOX) (_gcol nm)])] ;
+  _dbox [x y_0 y_1 (_glbl g) (_gcol nm)]
+}
+_dstep ← {
+  [step nq x] ← ω ◇ k ← ["kind" ""] get_or step
+  k≢"Concat" ? _dgate [step 0ₓ nq x $f] ;
+  gs ← step.gates ◇ offs ← ¯1↓0ₓ,+\ ({ω.num_qubits}¨ gs)
+  flat_one gs {_dgate [α ω nq x $t]}¨ offs
+}
+
+draw_circuit ← {
+  k ← ["kind" ""] get_or ω
+  steps ← (k≡"Circuit") {α ? ω.gates ; ,⊂ω} ω
+  nq ← ω.num_qubits ◇ ns ← ≢steps ◇ w ← 96 + 68×ns ◇ h ← 24 + 44×nq
+  bg ← ⊂_el_rect ["x":0 "y":0 "width":w "height":h "rx":8 "fill":"#f8fafc" "stroke":"#e2e8f0"]
+  wires ← flat_one {y ← _wy ω ◇ [["x":22 "y":(y+4) "fill":"#334155" "font-size":12 "font-family":"monospace" "text-anchor":"middle"] _el_text ("q",qstr ω) ; _el_line ["x1":42 "y1":y "x2":(w-16) "y2":y "stroke":"#94a3b8" "stroke-width":1.5]]}¨ ιnq
+  body ← flat_one steps {_dstep [α nq (76 + 68×ω)]}¨ ιns
+  ["viewBox":("0 0 ",(qstr w)," ",qstr h) "width":w "height":h] •svg bg , wires , body
+}
+
+with_draw ← {ω merge_rec ["draw":(ω on draw_circuit)]}

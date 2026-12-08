@@ -16,7 +16,7 @@ circuits ← •load "./circuits.bpl"
 [Operator: HermitianOperator:] ← base
 
 ⍝ Utilities
-[check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch:] ← utils
+[check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch: draw_circuit:] ← utils
 
 ⍝ Base & global phase gates
 [BaseGate: GlobalPhase: Identity: QuarterPhase: HalfPhase: ThreeQuarterPhase: FullPhase:] ← gates_base

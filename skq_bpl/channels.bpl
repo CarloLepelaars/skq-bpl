@@ -5,11 +5,7 @@ _gq ← •load "./gates_qubit.bpl"
 _qi ← •load "./quantum_info.bpl"
 
 _SO_Z ← ["is_square":({(2≤≢ρω) ∧ (0⊃ρω)=1⊃ρω}) ; "conjugate_transpose":_u.dagger]
-_SO_O ← [
-  "is_nd":({(⌊ₓω)=≢ρα}) ;
-  "is_at_least_nxn":({∧/ (¯2↑ρα) ≥ ⌊ₓω}) ;
-  "is_power_of_n_shape":({n ← ⌊ₓω ◇ ∧/ n _u.is_pow_n¨ ¯2↑ρα})
-]
+_SO_O ← ["is_nd":({(⌊ₓω)=≢ρα}) ; "is_at_least_nxn":({∧/ (¯2↑ρα) ≥ ⌊ₓω}) ; "is_power_of_n_shape":({n ← ⌊ₓω ◇ ∧/ n _u.is_pow_n¨ ¯2↑ρα})]
 
 SuperOperator ← {
   m ← _u.to_complex _u.unwrap ω ◇ r ← ≢ρm
@@ -21,48 +17,36 @@ SuperOperator ← {
 
 _partial_tr_out ← {d ← ⌊ₓ√≢ω ◇ +⌿ 0 1 0 2⍉(d,d,d,d)ρω}
 _k_to_choi_m ← {[r d _] ← ρω ◇ +⌿ {ω ×⊗ +ω}⍤1 (r,d×d)ρω}
-_choi_to_k_m ← {
-  d ← ⌊ₓ√≢ω ◇ e ← "eigen" •decompose ω ◇ vals ← _u.re e.values ◇ mask ← vals > 1e¯10
-  ⊃ (mask # vals) {(√α) × (d,d)ρω}¨ ↓(mask # ⍉e.vectors)
-}
+_choi_to_k_m ← {d ← ⌊ₓ√≢ω ◇ e ← "eigen" •decompose ω ◇ v ← _u.re e.values ◇ k ← v > 1e¯10 ◇ ⊃ (k#v) {(√α)×(d,d)ρω}¨ ↓k#⍉e.vectors}
 _k_to_stine_m ← {[r d _] ← ρω ◇ ((r×d),d)ρω}
 _stine_to_k_m ← {[rd d] ← ρω ◇ ((rd÷d),d,d)ρω}
 
-_to_k_m ← {r ← ω.representation ◇ m ← ω.m ◇ r≡"kraus" ? m ; r≡"choi" ? _choi_to_k_m m ; _stine_to_k_m m}
+_rep_i ← {["kraus" "choi" "stinespring"] ι ⊂ω}
+_to_k_m ← {((_rep_i ω.representation)⍚[⊢ _choi_to_k_m _stine_to_k_m]) ω.m}
 _to_choi_m ← {ω.representation≡"choi" ? ω.m ; _k_to_choi_m _to_k_m ω}
 _to_stine_m ← {ω.representation≡"stinespring" ? ω.m ; _k_to_stine_m _to_k_m ω}
 
 _ch_tp ← {
-  r ← ω.representation ◇ m ← ω.m
-  r≡"kraus" ? _u.close [(+⌿ {(_u.dagger ω) +.× ω}⍤2 m) ; _u.eye 1⊃ρm] ;
-  r≡"choi" ? _u.close [(_partial_tr_out m) ; _u.eye ⌊ₓ√≢m] ;
-  _u.close [((_u.dagger m) +.× m) ; _u.eye 1⊃ρm]
+  m ← ω.m ◇ i ← _rep_i ω.representation
+  (i⍚[{(+⌿ {(+⍉ω) +.× ω}⍤2 ω) _u.close _u.eye 1⊃ρω} ; {(_partial_tr_out ω) _u.close _u.eye ⌊ₓ√≢ω} ; {((+⍉ω) +.× ω) _u.close _u.eye 1⊃ρω}]) m
 }
-_ch_iso ← {m ← ω.m ◇ (2=≢ρm) ∧ _u.close [((_u.dagger m) +.× m) ; _u.eye 1⊃ρm]}
-_ch_apply ← {rho ← _u.to_complex _u.unwrap ω ◇ _qi.DensityMatrix +⌿ {ω +.× rho +.× _u.dagger ω}⍤2 _to_k_m α}
-_ch_compose ← {
-  ~("representation" _u.has_key ω) ? "Input must be a QuantumChannel." •signal "DOMAIN" ;
-  QuantumChannel [(⊃ , (⊂⍤2 _to_k_m α) {α +.× ω}⊗ ⊂⍤2 _to_k_m ω) ; "kraus"]
-}
-_ch_tensor ← {
-  ~("representation" _u.has_key ω) ? "Other object must be a QuantumChannel." •signal "DOMAIN" ;
-  QuantumChannel [(_k_to_choi_m ⊃ , (⊂⍤2 _to_k_m α) _u.kron⊗ ⊂⍤2 _to_k_m ω) ; "choi"]
-}
+_ch_iso ← {m ← ω.m ◇ (2=≢ρm) ∧ ((+⍉m) +.× m) _u.close _u.eye 1⊃ρm}
+_ch_apply ← {rho ← _u.to_complex _u.unwrap ω ◇ _qi.DensityMatrix +⌿ {ω +.× rho +.× +⍉ω}⍤2 _to_k_m α}
+_req_ch ← {~("representation" _u.has_key ω) ? "Input must be a QuantumChannel." •signal "DOMAIN" ; ω}
+_ch_compose ← {_ ← _req_ch ω ◇ QuantumChannel [(⊃ , (⊂⍤2 _to_k_m α) {α +.× ω}⊗ ⊂⍤2 _to_k_m ω) ; "kraus"]}
+_ch_tensor ← {_ ← _req_ch ω ◇ QuantumChannel [(_k_to_choi_m ⊃ , (⊂⍤2 _to_k_m α) _u.kron⊗ ⊂⍤2 _to_k_m ω) ; "choi"]}
 _ch_fid ← {
-  ~("representation" _u.has_key ω) ? "Other object must be a QuantumChannel." •signal "DOMAIN" ;
-  c_1 ← _to_choi_m α ◇ c_2 ← _to_choi_m ω
-  r_1 ← c_1 ÷ _u.tr c_1 ◇ r_2 ← c_2 ÷ _u.tr c_2 ◇ s_1 ← _u.psd_sqrt r_1
-  0⌈1⌊ (_u.re _u.tr _u.psd_sqrt s_1 +.× r_2 +.× s_1)²
+  _ ← _req_ch ω ◇ c_1 ← _to_choi_m α ◇ c_2 ← _to_choi_m ω
+  s_1 ← _u.psd_sqrt c_1 ÷ _u.tr c_1
+  0⌈1⌊ (_u.re _u.tr _u.psd_sqrt s_1 +.× (c_2 ÷ _u.tr c_2) +.× s_1)²
 }
 
-_val_choi ← {m ← ω.m ◇ 2≠≢ρm ? "Choi must be 2D." •signal "RANK" ; (0⊃ρm)≠1⊃ρm ? "Choi must be square." •signal "LENGTH" ; ~(_u.is_psd_m m) ? "Choi must be PSD." •signal "DOMAIN" ; ~(_ch_tp ω) ? "Choi must be trace-preserving." •signal "DOMAIN" ; $t}
-_val_stine ← {m ← ω.m ◇ 2≠≢ρm ? "Stinespring must be 2D." •signal "RANK" ; ((0⊃ρm)<1⊃ρm) ∨ 0≠(1⊃ρm)|0⊃ρm ? "Invalid Stinespring shape." •signal "LENGTH" ; ~(_ch_iso ω) ? "Stinespring must be an isometry." •signal "DOMAIN" ; $t}
-_val_kraus ← {m ← ω.m ◇ 3≠≢ρm ? "Kraus must be 3D." •signal "RANK" ; (1⊃ρm)≠2⊃ρm ? "Kraus ops must be square." •signal "LENGTH" ; ~(_ch_tp ω) ? "Kraus ops must satisfy sum(K†K)=I." •signal "DOMAIN" ; $t}
-_VALIDATORS ← ["choi":_val_choi ; "stinespring":_val_stine ; "kraus":_val_kraus]
+_val_k ← {m ← ω.m ◇ 3≠≢ρm ? "Kraus must be 3D." •signal "RANK" ; (1⊃ρm)≠2⊃ρm ? "Kraus ops must be square." •signal "LENGTH" ; ~(_ch_tp ω) ? "Kraus ops must satisfy sum(K†K)=I." •signal "DOMAIN" ; $t}
+_val_c ← {m ← ω.m ◇ 2≠≢ρm ? "Choi must be 2D." •signal "RANK" ; ~(=/ρm) ? "Choi must be square." •signal "LENGTH" ; ~(_u.is_psd_m m) ? "Choi must be PSD." •signal "DOMAIN" ; ~(_ch_tp ω) ? "Choi must be trace-preserving." •signal "DOMAIN" ; $t}
+_val_s ← {m ← ω.m ◇ 2≠≢ρm ? "Stinespring must be 2D." •signal "RANK" ; ((0⊃ρm)<1⊃ρm) ∨ 0≠(1⊃ρm)|0⊃ρm ? "Invalid Stinespring shape." •signal "LENGTH" ; ~(_ch_iso ω) ? "Stinespring must be an isometry." •signal "DOMAIN" ; $t}
 
 _CH_Z ← [
-  "is_positive_semidefinite":({(2=≢ρω.m) ∧ _u.is_psd_m ω.m}) ;
-  "is_trace_preserving":_ch_tp ; "is_isometry":_ch_iso ;
+  "is_positive_semidefinite":({(2=≢ρω.m) ∧ _u.is_psd_m ω.m}) ; "is_trace_preserving":_ch_tp ; "is_isometry":_ch_iso ;
   "to_choi":({QuantumChannel [(_to_choi_m ω) "choi"]}) ;
   "to_stinespring":({QuantumChannel [(_to_stine_m ω) "stinespring"]}) ;
   "to_kraus":({QuantumChannel [(_to_k_m ω) "kraus"]})
@@ -72,39 +56,23 @@ _CH_O ← ["apply":_ch_apply ; "compose":_ch_compose ; "tensor":_ch_tensor ; "fi
 QuantumChannel ← {
   has_r ← (1=≢ρω) ∧ (2=≢ω) ∧ (~_u.is_rec ω) ∧ "character"≡(•storage 1⊃ω).kind
   [arr rep] ← has_r {α ? [0⊃ω ; 1⊃ω] ; [ω ; "choi"]} ω
-  ~((⊂rep) ∊ ι₀_VALIDATORS) ? ("Invalid representation: ",rep) •signal "DOMAIN" ;
+  i ← _rep_i rep ◇ i>2ₓ ? ("Invalid representation: ",rep) •signal "DOMAIN" ;
   so ← SuperOperator arr ◇ st ← ["m":so.m ; "representation":rep]
-  vf ← rep⊃_VALIDATORS ◇ _ ← vf st
+  _ ← (i⍚[_val_k _val_c _val_s]) st
   so _u.extend [["kind":"QuantumChannel" ; "representation":rep] ; st ; _CH_Z ; _CH_O]
 }
 
 _PAULIS ← [_gq.I.m _gq.X.m _gq.Y.m _gq.Z.m]
+_chk_p ← {p ← 1.0×ω ◇ (p<0) ∨ p>1 ? "Probability must be in [0, 1]." •signal "DOMAIN" ; p}
 
 QubitResetChannel ← QuantumChannel [(⊃[[1 0 ◇ 0 0] ; [0 1 ◇ 0 0]]) ; "kraus"]
-
-DepolarizingChannel ← {
-  p ← 1.0×ω ◇ (p<0) ∨ p>1 ? "Depolarization probability must be in [0, 1]." •signal "DOMAIN" ;
-  ks ← ⊃ (√[(1-p) ; (p÷3) ; (p÷3) ; (p÷3)]) ×¨ _PAULIS
-  (QuantumChannel [ks "kraus"]) _u.merge_rec ["p":p]
-}
-
-PauliNoiseChannel ← {
-  [px py pz] ← 1.0×ω ◇ tot ← px + py + pz
-  (∨/ [px py pz] < 0) ∨ (∨/ [px py pz] > 1) ∨ tot > 1 ? "Invalid Pauli probabilities." •signal "DOMAIN" ;
-  ks ← ⊃ (√[(1-tot) px py pz]) ×¨ _PAULIS
-  (QuantumChannel [ks "kraus"]) _u.merge_rec ["p_x":px ; "p_y":py ; "p_z":pz]
-}
-
 CompletelyDephasingChannel ← QuantumChannel [(⊃[[1 0 ◇ 0 0] ; [0 0 ◇ 0 1]]) ; "kraus"]
-
-AmplitudeDampingChannel ← {
-  g ← 1.0×ω ◇ (g<0) ∨ g>1 ? "Gamma must be in [0, 1]." •signal "DOMAIN" ;
-  ks ← ⊃ [[1 0 ◇ 0 (√1-g)] ; [0 (√g) ◇ 0 0]]
-  (QuantumChannel [ks "kraus"]) _u.merge_rec ["gamma":g]
+DepolarizingChannel ← {p ← _chk_p ω ◇ (QuantumChannel [(⊃ (√[(1-p) ; (p÷3) ; (p÷3) ; (p÷3)]) ×¨ _PAULIS) ; "kraus"]) _u.merge_rec ["p":p]}
+PauliNoiseChannel ← {
+  ps ← 1.0×ω ◇ tot ← +/ps
+  (∨/ ps<0) ∨ (∨/ ps>1) ∨ tot>1 ? "Invalid Pauli probabilities." •signal "DOMAIN" ;
+  [px py pz] ← ps
+  (QuantumChannel [(⊃ (√(1-tot),ps) ×¨ _PAULIS) ; "kraus"]) _u.merge_rec ["p_x":px ; "p_y":py ; "p_z":pz]
 }
-
-PhaseFlipChannel ← {
-  p ← 1.0×ω ◇ (p<0) ∨ p>1 ? "Phase flip probability must be in [0, 1]." •signal "DOMAIN" ;
-  ks ← ⊃ (√[(1-p) p]) ×¨ [_gq.I.m _gq.Z.m]
-  (QuantumChannel [ks "kraus"]) _u.merge_rec ["p":p]
-}
+AmplitudeDampingChannel ← {g ← _chk_p ω ◇ (QuantumChannel [(⊃[[1 0 ◇ 0 (√1-g)] ; [0 (√g) ◇ 0 0]]) ; "kraus"]) _u.merge_rec ["gamma":g]}
+PhaseFlipChannel ← {p ← _chk_p ω ◇ (QuantumChannel [(⊃ (√[(1-p) p]) ×¨ [_gq.I.m _gq.Z.m]) ; "kraus"]) _u.merge_rec ["p":p]}

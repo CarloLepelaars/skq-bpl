@@ -6,11 +6,9 @@ _b ← •load "./base.bpl"
 _check_u ← {
   v ← _u.unwrap ω
   ~(_u.is_unitary_m v) ? "Other object must be a unitary gate." •signal "DOMAIN" ;
-  (≢α) ≠ ≢v ? "Gates must have the same dimension." •signal "LENGTH" ;
+  α ≠⍥≢ v ? "Gates must have the same dimension." •signal "LENGTH" ;
   v
 }
-_kd ← {_u.tr α +.× α _check_u ω}
-_hs ← {_u.tr (_u.dagger α) +.× α _check_u ω}
 _conv_end ← {
   n ← ≢ω
   ~(_u.is_pow_2 n) ? "Endianness conversion requires a power-of-2 dimension." •signal "DOMAIN" ;
@@ -19,7 +17,7 @@ _conv_end ← {
 }
 
 _BG_Z ← ["is_unitary":_u.is_unitary_m ; "convert_endianness":_conv_end]
-_BG_O ← ["kernel_density":_kd ; "hilbert_schmidt_inner_product":_hs]
+_BG_O ← ["kernel_density":({_u.tr α +.× α _check_u ω}) ; "hilbert_schmidt_inner_product":({_u.tr (+⍉α) +.× α _check_u ω})]
 
 BaseGate ← {
   op ← _b.Operator ω ◇ m ← op.m
@@ -27,20 +25,15 @@ BaseGate ← {
   op _u.extend [["kind":"BaseGate"] ; m ; _BG_Z ; _BG_O]
 }
 
-_gp_comb ← {~("phase" _u.has_key ω) ? "Can only combine with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase α.phase + ω.phase}
-_gp_mul ← {~("scalar" _u.has_key ω) ? "Can only multiply with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase _u.angle α.scalar × ω.scalar}
-
 _GP_Z ← ["is_1x1":({(ρω.m)≡1 1ₓ}) ; "inverse":({GlobalPhase -ω.phase})]
-_GP_O ← ["combine":_gp_comb ; "multiply":_gp_mul]
+_GP_O ← [
+  "combine":({~("phase" _u.has_key ω) ? "Can only combine with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase α.phase + ω.phase}) ;
+  "multiply":({~("scalar" _u.has_key ω) ? "Can only multiply with another GlobalPhase." •signal "DOMAIN" ; GlobalPhase _u.angle α.scalar × ω.scalar})
+]
 
 GlobalPhase ← {
-  sc ← ○ω ◇ bg ← BaseGate 1 1ρsc ◇ ph ← _u.angle sc
-  st ← ["m":bg.m ; "scalar":sc ; "phase":ph]
+  sc ← ○ω ◇ bg ← BaseGate 1 1ρsc ◇ ph ← _u.angle sc ◇ st ← ["m":bg.m ; "scalar":sc ; "phase":ph]
   bg _u.extend [["kind":"GlobalPhase" ; "name":"GlobalPhase" ; "scalar":sc ; "phase":ph] ; st ; _GP_Z ; _GP_O]
 }
 
-Identity ← GlobalPhase 0.0
-QuarterPhase ← GlobalPhase 1π2
-HalfPhase ← GlobalPhase π1
-ThreeQuarterPhase ← GlobalPhase 3π2
-FullPhase ← GlobalPhase π2
+[Identity QuarterPhase HalfPhase ThreeQuarterPhase FullPhase] ← GlobalPhase¨ 0.0 (1π2) (π1) (3π2) (π2)

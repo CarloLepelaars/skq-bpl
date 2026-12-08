@@ -32,6 +32,7 @@ skq ← •load "path/to/skq_bpl.bpl"
 [H: I: CX: Concat: Circuit:] ← skq
 bell ← Circuit [(Concat [H I]) CX]
 bell.apply 1 0 0 0                    ⍝ 0.7071067812 0 0 0.7071067812
+bell.draw 0                           ⍝ native SVG circuit diagram
 bell.convert "qasm"
 ```
 
@@ -69,7 +70,7 @@ ad_stine ← ad_choi.to_stinespring 0
 | Module | Contents |
 |----|----|
 | `constants` | CODATA physical constants ($h, \hbar, k_B, c, e, \mu_0, \varepsilon_0$) |
-| `utils` | Linear-algebra & record helpers, QASM formatting, state validation, measurement sampling, `matrix_heatmap` (`•plot`), `bloch` (`•svg`) |
+| `utils` | Linear-algebra & record helpers, QASM formatting, state validation, measurement sampling, `matrix_heatmap` (`•plot`), `bloch` (`•svg`), `draw_circuit` (`•svg`) |
 | `base` | `Operator`, `HermitianOperator` |
 | `gates_base` | `BaseGate`, `GlobalPhase`, phase presets |
 | `gates_qubit` | `QubitGate`, `CustomQubitGate`, single- & multi-qubit gates, oracles, `QFT`, `from_qasm` |

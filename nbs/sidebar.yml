@@ -7,7 +7,6 @@ website:
       - 02_utils.ipynb
       - 03_gates_base.ipynb
       - 04_gates_qubit.ipynb
-      - 05_gates_qudit.ipynb
-      - 06_quantum_info.ipynb
-      - 07_channels.ipynb
-      - 08_circuits.ipynb
+      - 05_quantum_info.ipynb
+      - 06_channels.ipynb
+      - 07_circuits.ipynb

@@ -4,6 +4,7 @@
 - Do not modify the original `skq` repository; all work belongs in `skq-bpl`.
 - Keep the code as compact, idiomatic, and self-contained as possible using native BPL (`%%bpl` magic cells exported to `.bpl` modules via `nbdev-export`) with zero runtime dependencies beyond `basedpl`.
 - Only keep OpenQASM 2.0 conversion (`to_qasm`, `from_qasm`, `convert_to_qasm`); do not add Qiskit, PennyLane, or other external framework conversion schemes.
+- Focus on qubit gates only; do not include higher-dimensional qudit gates (qutrit, ququart, qupent).
 - Library notebooks live in `nbs/`; ported example notebooks live in `ex_nbs/`.
 - Fix bugs present in the original `skq` implementation (e.g. `MCY` complex truncation, `Statevector.magnitude` missing return, `DensityMatrix.trace_norm` / `distance`, `QuantumChannel` Choi-Kraus-Stinespring conversions, `Concat.encodes` / `decodes` left-multiplication and adjoint, `WState` rotation angle sign, `HadamardMatrix` order-1 and independent sign flips, `GibbsState` overflow/class-mutation/heat-capacity, `Measure.to_qasm` qubit indices, `CCY.to_qasm` decomposition).
 - Run `nbdev-prepare` before pushing anything.
@@ -37,17 +38,17 @@ Use BasedPL's native mathematical glyphs for maximum compactness:
 - **`⊼x` / `√x`** — square $x^2$ / square root $\sqrt{x}$.
 - **`∨z` / `∧z`** — `[re, im]` (`↑⍤1∨` = real part, `1⌷⍤1∨` = imag part) and `[r, θ]` (`1⌷⍤1∧` = phase angle).
 - **`(⊢×+) ψ`** — Born probabilities $|\psi|^2$.
-- **`=⊗⍨ιn`** — $n \times n$ identity matrix; `¯1⌽=⊗⍨ιd` = qudit shift gate $X_d$.
+- **`=⊗⍨ιn`** — $n \times n$ identity matrix.
 - **`+/0 0⍉M`** — matrix trace $\operatorname{Tr}(M)$; **`-.×M`** — determinant $\det(M)$.
 - **`((ρ α)×ρ ω)ρ 0 2 1 3⍉ α ×⊗ ω`** — Kronecker product $A \otimes B$.
-- **`(○(2πd)××⊗⍨ιd)÷√d`** — $d$-dimensional QFT / qudit Hadamard matrix in one expression.
+- **`(○(2πn)××⊗⍨ιn)÷√n`** — $n$-dimensional QFT matrix in one expression.
 - **`2⊥⌽(nρ2)⊤ι2*n`** — $n$-qubit big-endian $\leftrightarrow$ little-endian bit-reversal permutation; apply via `[p p]⌷M`.
 - **`{ω.values ← f ω.values ◇ ω}@("eigen"↣•decompose)`** — lifts any scalar function (`√`, `*`, etc.) to diagonalizable/Hermitian/unitary matrices via Under (`@`).
 - **`+/("svd"•decompose M).s`** — exact trace norm $\|M\|_1 = \sum \sigma_i$.
 
 # Notebook & Export Conventions
 
-- Notebooks live in `nbs/` (`00_constants.ipynb` through `08_circuits.ipynb`, plus `index.ipynb`).
+- Notebooks live in `nbs/` (`00_constants.ipynb` through `07_circuits.ipynb`, plus `index.ipynb`).
 - Every module notebook starts with `#| default_exp <mod>` and a `#| hide` cell calling `register_magic(get_ipython())`.
 - Exported BPL cells use `#| export_bpl` followed by `%%bpl`.
 - Module-to-module loads in notebooks write `•load "../skq_bpl/<mod>.bpl"`; `ExportBplProc` rewrites them to `•load "./<mod>.bpl"` on export.

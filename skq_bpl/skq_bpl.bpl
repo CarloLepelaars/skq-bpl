@@ -5,7 +5,6 @@ base ← •load "./base.bpl"
 utils ← •load "./utils.bpl"
 gates_base ← •load "./gates_base.bpl"
 gates_qubit ← •load "./gates_qubit.bpl"
-gates_qudit ← •load "./gates_qudit.bpl"
 quantum_info ← •load "./quantum_info.bpl"
 channels ← •load "./channels.bpl"
 circuits ← •load "./circuits.bpl"
@@ -24,9 +23,6 @@ circuits ← •load "./circuits.bpl"
 
 ⍝ Qubit gates
 [SINGLE_QUBIT_PAULI_MATRICES: TWO_QUBIT_PAULI_MATRICES: SINGLE_QUBIT_CLIFFORD_MATRICES: TWO_QUBIT_CLIFFORD_MATRICES: QubitGate: CustomQubitGate: I: X: Y: Z: H: Phase: T: S: RX: RY: RZ: R: U_3: Measure: CX: CY: CZ: CH: SWAP: CPhase: CS: CT: CSwap: CCX: CCY: CCZ: CU: MCU: MCX: MCY: MCZ: CR: SymmetricECR: AsymmetricECR: DeutschOracle: DeutschJozsaOracle: PhaseOracle: GroverDiffusion: QFT: from_qasm:] ← gates_qubit
-
-⍝ Qudit gates (qutrit, ququart, qupent)
-[QutritGate: QutritI: QutritX: QutritY: QutritZ: QutritH: QutritT: QutritR: QutritPhase: QutritS: QutritMI: QutritCXA: QutritCXB: QutritCXC: QutritSWAP: QuquartGate: QuquartI: QuquartX: QuquartZ: QuquartH: QuquartT: QupentGate: QupentI: QupentX: QupentZ: QupentH: QupentT:] ← gates_qudit
 
 ⍝ Quantum info
 [Statevector: ZeroState: OneState: PlusState: MinusState: PhiPlusState: PhiMinusState: PsiPlusState: PsiMinusState: GHZState: WState: DensityMatrix: from_probabilities: GibbsState: Hamiltonian: IsingHamiltonian: HeisenbergHamiltonian: HadamardMatrix: generate_hadamard_matrix:] ← quantum_info

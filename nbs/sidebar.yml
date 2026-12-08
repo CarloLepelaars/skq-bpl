@@ -1,0 +1,13 @@
+website:
+  sidebar:
+    contents:
+      - index.ipynb
+      - 00_constants.ipynb
+      - 01_base.ipynb
+      - 02_utils.ipynb
+      - 03_gates_base.ipynb
+      - 04_gates_qubit.ipynb
+      - 05_gates_qudit.ipynb
+      - 06_quantum_info.ipynb
+      - 07_channels.ipynb
+      - 08_circuits.ipynb

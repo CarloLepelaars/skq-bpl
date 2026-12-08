@@ -1,0 +1,14 @@
+project:
+  output-dir: _docs
+
+website:
+  title: "skq-bpl"
+  site-url: "https://CarloLepelaars.github.io/skq-bpl"
+  description: "Scientific Toolkit for Quantum Computing in native BasedPL (BPL)"
+  repo-branch: main
+  repo-url: "https://github.com/CarloLepelaars/skq-bpl"
+
+format-links:
+  - html
+  - format: commonmark
+    text: Markdown

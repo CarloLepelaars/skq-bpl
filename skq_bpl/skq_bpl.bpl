@@ -1,8 +1,8 @@
 ⍝ Scientific Toolkit for Quantum Computing in native BasedPL (BPL).
 
 constants ← •load "./constants.bpl"
-base ← •load "./base.bpl"
 utils ← •load "./utils.bpl"
+base ← •load "./base.bpl"
 gates_base ← •load "./gates_base.bpl"
 gates_qubit ← •load "./gates_qubit.bpl"
 quantum_info ← •load "./quantum_info.bpl"

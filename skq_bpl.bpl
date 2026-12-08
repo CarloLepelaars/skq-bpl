@@ -2,7 +2,7 @@
 
 _m ← •load "./skq_bpl/skq_bpl.bpl"
 
-[constants: base: utils: gates_base: gates_qubit: quantum_info: channels: circuits:] ← _m
+[constants: utils: base: gates_base: gates_qubit: quantum_info: channels: circuits:] ← _m
 [PLANCK_CONSTANT: REDUCED_PLANCK_CONSTANT: BOLTZMANN_CONSTANT: SPEED_OF_LIGHT: ELECTRON_CHARGE: PERMEABILITY_OF_FREE_SPACE: PERMITTIVITY_OF_FREE_SPACE:] ← _m
 [Operator: HermitianOperator:] ← _m
 [check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch:] ← _m

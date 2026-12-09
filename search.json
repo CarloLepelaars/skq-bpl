@@ -1,0 +1,532 @@
+[
+  {
+    "objectID": "gates_qubit.html",
+    "href": "gates_qubit.html",
+    "title": "gates_qubit",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_u ← •load \"../skq_bpl/utils.bpl\"\n_gb ← •load \"../skq_bpl/gates_base.bpl\"\n[†: ·: ℂ: ℙ: ℓ: 𝕀: 𝔻: ⨂: ≈:] ← _u",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#controlled-unitary-builder-pauli-clifford-sets",
+    "href": "gates_qubit.html#controlled-unitary-builder-pauli-clifford-sets",
+    "title": "gates_qubit",
+    "section": "Controlled-Unitary Builder & Pauli / Clifford Sets",
+    "text": "Controlled-Unitary Builder & Pauli / Clifford Sets\n\\[C^c U = \\begin{pmatrix} I_{(2^c - 1)2^m} & 0 \\\\ 0 & U \\end{pmatrix}\\]\n\n%%bpl\n#| export_bpl: true\n_M_I ← ℂ 𝕀 2ₓ ◇ _M_X ← ℂ [0 1 ◇ 1 0] ◇ _M_Y ← [0 0j¯1 ◇ 0j1 0]\n_M_Z ← ℂ [1 0 ◇ 0 ¯1] ◇ _M_H ← ℂ (÷√2)×[1 1 ◇ 1 ¯1] ◇ _M_S ← [1 0 ◇ 0 0j1]\n\n_ctrl_m ← {\n  [u nc] ← ω ◇ u ← ℂ _u.unwrap u ◇ s ← ≢u ◇ dim ← s × 2*⌊ₓnc\n  m ← ℂ 𝕀 dim ◇ idx ← (dim - s) + ιs ◇ ([idx idx]⌷m) ← u ◇ m\n}\n[_M_CX _M_CY _M_CZ _M_CH _M_CS] ← {_ctrl_m [ω 1]}¨ [_M_X _M_Y _M_Z _M_H _M_S]\n_M_SWAP ← ℂ (⊂0 2 1 3ₓ)⌷𝕀 4ₓ\n\n_kron_pairs ← {, ω ⨂⊗ ω}\nSINGLE_QUBIT_PAULI_MATRICES ← [_M_I _M_X _M_Y _M_Z]\nTWO_QUBIT_PAULI_MATRICES ← _kron_pairs SINGLE_QUBIT_PAULI_MATRICES\nSINGLE_QUBIT_CLIFFORD_MATRICES ← SINGLE_QUBIT_PAULI_MATRICES , [_M_H _M_S]\nTWO_QUBIT_CLIFFORD_MATRICES ← (_kron_pairs SINGLE_QUBIT_CLIFFORD_MATRICES) , [_M_CX _M_CY _M_CZ _M_SWAP _M_CH _M_CS]",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#qubitgate-customqubitgate",
+    "href": "gates_qubit.html#qubitgate-customqubitgate",
+    "title": "gates_qubit",
+    "section": "QubitGate & CustomQubitGate",
+    "text": "QubitGate & CustomQubitGate\n\n%%bpl\n#| export_bpl: true\n_in_mats ← {∨/ (⊂α) ≈¨ ω}\n_check_set ← {\n  [s_1 s_2 nm] ← α ◇ k ← _u.log_2 ≢ω\n  k=1 ? ω _in_mats s_1 ; k=2 ? ω _in_mats s_2 ;\n  (nm,\" check not supported for gates with more than 2 qubits.\") •signal \"UNSUPPORTED\"\n}\n_qg_end ← {k ← _u.log_2 ≢ω ◇ k=1 ? CustomQubitGate ω ; p ← _u.endian_perm k ◇ CustomQubitGate [p p]⌷ω}\n_no_qasm ← {\"Conversion to OpenQASM is not implemented for this gate.\" •signal \"UNSUPPORTED\"}\n\n_is_pauli ← {[SINGLE_QUBIT_PAULI_MATRICES ; TWO_QUBIT_PAULI_MATRICES ; \"Pauli\"] _check_set ω}\n_is_clifford ← {[SINGLE_QUBIT_CLIFFORD_MATRICES ; TWO_QUBIT_CLIFFORD_MATRICES ; \"Clifford\"] _check_set ω}\n_QG_Z ← [\n  \"is_multi_qubit\":({1 &lt; _u.log_2 ≢ω}) ;\n  \"is_pauli\":_is_pauli ;\n  \"is_clifford\":_is_clifford ;\n  \"sqrt\":({CustomQubitGate _u.msqrt ω}) ;\n  \"convert_endianness\":_qg_end\n]\n_QG_O ← [\"kron\":({CustomQubitGate α ⨂ _u.unwrap ω}) ; \"to_qasm\":_no_qasm]\n\nQubitGate ← {\n  bg ← _gb.BaseGate ω ◇ m ← bg.m\n  ~(bg.is_at_least_nxn 2) ? \"Gate must be at least a 2x2 matrix.\" •signal \"DOMAIN\" ;\n  ~(bg.is_power_of_n_shape 2) ? \"Gate shape must be a power of 2.\" •signal \"DOMAIN\" ;\n  _u.with_draw bg _u.extend [[\"kind\":\"QubitGate\" ; \"name\":\"QubitGate\" ; \"num_qubits\":(_u.log_2 ≢m)] ; m ; _QG_Z ; _QG_O]\n}\nCustomQubitGate ← {_u.with_draw (QubitGate ω) _u.merge_rec [\"kind\":\"CustomQubitGate\" ; \"name\":\"CustomQubitGate\"]}",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#gate-factory-openqasm-formatting",
+    "href": "gates_qubit.html#gate-factory-openqasm-formatting",
+    "title": "gates_qubit",
+    "section": "Gate Factory & OpenQASM Formatting",
+    "text": "Gate Factory & OpenQASM Formatting\n\n%%bpl\n#| export_bpl: true\n_fmt_q ← {[op n] ← α ◇ qs ← ,ω ◇ n≠≢qs ? (op,\" requires \",(_u.qstr n),\" qubits.\") •signal \"LENGTH\" ; op,\" \",(2↓(∊{\", q[\",(_u.qstr ω),\"]\"}¨ qs)),\";\"}\n_qasm ← {ω ↣ _fmt_q}\n_mk_gate ← {[nm m qf extra] ← ω ◇ _u.with_draw (QubitGate m) _u.merge_rec [\"name\":nm ; \"to_qasm\":qf] _u.merge_rec extra}",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#pauli-hadamard-gates",
+    "href": "gates_qubit.html#pauli-hadamard-gates",
+    "title": "gates_qubit",
+    "section": "Pauli & Hadamard Gates",
+    "text": "Pauli & Hadamard Gates\n\\[I = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}, \\quad X = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}, \\quad Y = \\begin{pmatrix} 0 & -i \\\\ i & 0 \\end{pmatrix}, \\quad Z = \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}, \\quad H = \\frac{1}{\\sqrt{2}}\\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}\\]\n\n%%bpl\n#| export_bpl: true\n[I X Y Z H] ← _mk_gate¨ [[\"I\" _M_I (_qasm [\"id\" 1]) ⍬] ; [\"X\" _M_X (_qasm [\"x\" 1]) ⍬] ; [\"Y\" _M_Y (_qasm [\"y\" 1]) ⍬] ; [\"Z\" _M_Z (_qasm [\"z\" 1]) ⍬] ; [\"H\" _M_H (_qasm [\"h\" 1]) ⍬]]",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#phase-rotation-gates",
+    "href": "gates_qubit.html#phase-rotation-gates",
+    "title": "gates_qubit",
+    "section": "Phase & Rotation Gates",
+    "text": "Phase & Rotation Gates\n\\[P(\\phi) = \\begin{pmatrix} 1 & 0 \\\\ 0 & e^{i\\phi} \\end{pmatrix}, \\quad R_X(\\phi), \\quad R_Y(\\phi), \\quad R_Z(\\phi), \\quad R(\\theta,\\phi,\\lambda) = R_Z(\\lambda)R_Y(\\phi)R_Z(\\theta)\\]\n\n%%bpl\n#| export_bpl: true\nPhase ← {φ ← 1.0×ω ◇ _mk_gate [\"Phase\" ; [1 0 ◇ 0 (○φ)] ; (_qasm [(\"U(0, 0, \",(_u.fstr φ),\")\") 1]) ; [\"phi\":φ]]}\nT ← _u.with_draw (Phase 1π4) _u.merge_rec [\"name\":\"T\" ; \"to_qasm\":(_qasm [\"t\" 1])]\nS ← _u.with_draw (Phase 1π2) _u.merge_rec [\"name\":\"S\" ; \"to_qasm\":(_qasm [\"s\" 1])]\n\nRX ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ s ← 0j¯1×s ◇ _mk_gate [\"RX\" ; [c s ◇ s c] ; (_qasm [(\"rx(\",(_u.fstr φ),\")\") 1]) ; [\"phi\":φ]]}\nRY ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ _mk_gate [\"RY\" ; [c (-s) ◇ s c] ; (_qasm [(\"ry(\",(_u.fstr φ),\")\") 1]) ; [\"phi\":φ]]}\nRZ ← {φ ← 1.0×ω ◇ h ← ⊽⁻φ ◇ _mk_gate [\"RZ\" ; [(○-h) 0 ◇ 0 (○h)] ; (_qasm [(\"rz(\",(_u.fstr φ),\")\") 1]) ; [\"phi\":φ]]}\n\nR ← {[θ φ λ] ← 1.0×ω ◇ m ← (RZ λ) · (RY φ) · RZ θ ◇ _mk_gate [\"R\" ; m ; (_qasm [(\"U(\",(_u.fstr θ),\", \",(_u.fstr φ),\", \",(_u.fstr λ),\")\") 1]) ; [\"theta\":θ ; \"phi\":φ ; \"lam\":λ]]}\n_u_3_qasm ← {q ← _u.qstr ↑,ω ◇ _u.join_nl [\"rx\" \"ry\" \"rz\"] {α,\"(\",(_u.fstr ω),\") q[\",q,\"];\"}¨ α}\nU_3 ← {[θ φ δ] ← 1.0×ω ◇ m ← (RZ δ) · (RY φ) · RX θ ◇ _mk_gate [\"U3\" ; m ; ([θ φ δ] ↣ _u_3_qasm) ; [\"theta\":θ ; \"phi\":φ ; \"delta\":δ]]}\n\n_meas_probs ← ℙ∘ℂ∘_u.unwrap\n_meas_qasm ← {_u.join_nl {q ← _u.qstr ω ◇ \"measure q[\",q,\"] -&gt; c[\",q,\"];\"}¨ ,ω}\nMeasure ← _u.with_draw (QubitGate _M_I) _u.merge_rec [\"kind\":\"Measure\" ; \"name\":\"Measure\" ; \"encodes\":_meas_probs ; \"apply\":_meas_probs ; \"to_qasm\":_meas_qasm]",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#two--three-qubit-gates",
+    "href": "gates_qubit.html#two--three-qubit-gates",
+    "title": "gates_qubit",
+    "section": "Two- & Three-Qubit Gates",
+    "text": "Two- & Three-Qubit Gates\n\n%%bpl\n#| export_bpl: true\n[CX CY CZ CH SWAP] ← _mk_gate¨ [[\"CX\" _M_CX (_qasm [\"cx\" 2]) ⍬] ; [\"CY\" _M_CY (_qasm [\"cy\" 2]) ⍬] ; [\"CZ\" _M_CZ (_qasm [\"cz\" 2]) ⍬] ; [\"CH\" _M_CH (_qasm [\"ch\" 2]) ⍬] ; [\"SWAP\" _M_SWAP (_qasm [\"swap\" 2]) ⍬]]\nCPhase ← {φ ← 1.0×ω ◇ _mk_gate [\"CPhase\" ; (_ctrl_m [(Phase φ).m ; 1]) ; (_qasm [(\"cp(\",(_u.fstr φ),\")\") 2]) ; [\"phi\":φ]]}\nCS ← _u.with_draw (CPhase 1π2) _u.merge_rec [\"name\":\"CS\"]\nCT ← _u.with_draw (CPhase 1π4) _u.merge_rec [\"name\":\"CT\"]\n\nCSwap ← _mk_gate [\"CSwap\" ; (_ctrl_m [_M_SWAP 1]) ; (_qasm [\"cswap\" 3]) ; ⍬]\nCCX ← _mk_gate [\"CCX\" ; (_ctrl_m [_M_X 2]) ; (_qasm [\"ccx\" 3]) ; ⍬]\n_cc_wrap ← {[pre post] ← α ◇ qs ← ,ω ◇ 3≠≢qs ? \"Requires 3 qubits.\" •signal \"LENGTH\" ; [a b c] ← _u.qstr¨ qs ◇ _u.join_nl [(pre,\" q[\",c,\"];\") ; (\"ccx q[\",a,\"], q[\",b,\"], q[\",c,\"];\") ; (post,\" q[\",c,\"];\")]}\nCCY ← _mk_gate [\"CCY\" ; (_ctrl_m [_M_Y 2]) ; ([\"sdg\" \"s\"] ↣ _cc_wrap) ; ⍬]\nCCZ ← _mk_gate [\"CCZ\" ; (_ctrl_m [_M_Z 2]) ; ([\"h\" \"h\"] ↣ _cc_wrap) ; ⍬]",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#general-controlled-cross-resonance-gates",
+    "href": "gates_qubit.html#general-controlled-cross-resonance-gates",
+    "title": "gates_qubit",
+    "section": "General Controlled & Cross-Resonance Gates",
+    "text": "General Controlled & Cross-Resonance Gates\n\n%%bpl\n#| export_bpl: true\nCU ← {u ← QubitGate _u.unwrap ω ◇ _u.with_draw (QubitGate _ctrl_m [u.m ; 1]) _u.merge_rec [\"name\":\"CU\" ; \"unitary\":u ; \"num_ctrl_qubits\":1ₓ ; \"n_target_qubits\":u.num_qubits]}\nMCU ← {\n  [u nc] ← ω ◇ nc ← ⌊ₓnc ◇ nc&lt;1ₓ ? \"MCU gate must have at least one control qubit.\" •signal \"DOMAIN\" ;\n  ug ← QubitGate _u.unwrap u\n  _u.with_draw (QubitGate _ctrl_m [ug.m ; nc]) _u.merge_rec [\"name\":\"MCU\" ; \"unitary\":ug ; \"num_ctrl_qubits\":nc ; \"n_target_qubits\":ug.num_qubits]\n}\nMCX ← {_u.with_draw (MCU [X (⌊ₓω)]) _u.merge_rec [\"name\":\"MCX\"]}\nMCY ← {_u.with_draw (MCU [Y (⌊ₓω)]) _u.merge_rec [\"name\":\"MCY\"]}\nMCZ ← {_u.with_draw (MCU [Z (⌊ₓω)]) _u.merge_rec [\"name\":\"MCZ\"]}\n\nCR ← {θ ← 1.0×ω ◇ [c s] ← 2 1○θ ◇ s ← 0j¯1×s ◇ _u.with_draw (QubitGate [1 0 0 0 ◇ 0 c 0 s ◇ 0 0 1 0 ◇ 0 s 0 c]) _u.merge_rec [\"name\":\"CR\" ; \"theta\":θ]}\nSymmetricECR ← {θ ← 1.0×ω ◇ _u.with_draw (QubitGate (CR θ) · CR -θ) _u.merge_rec [\"name\":\"SymmetricECR\" ; \"theta\":θ]}\nAsymmetricECR ← {[t_1 t_2] ← 1.0×ω ◇ _u.with_draw (QubitGate (CR t_1) · CR t_2) _u.merge_rec [\"name\":\"AsymmetricECR\" ; \"theta1\":t_1 ; \"theta2\":t_2]}",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#oracles-grover-diffusion-qft",
+    "href": "gates_qubit.html#oracles-grover-diffusion-qft",
+    "title": "gates_qubit",
+    "section": "Oracles, Grover Diffusion, & QFT",
+    "text": "Oracles, Grover Diffusion, & QFT\n\\[O_w = I - 2|w\\rangle\\langle w|, \\qquad D = 2|s\\rangle\\langle s| - I, \\qquad (F_N)_{jk} = \\frac{1}{\\sqrt{N}} e^{\\pm 2\\pi i\\, jk/N}\\]\n\n%%bpl\n#| export_bpl: true\nDeutschOracle ← {\n  outs ← ⌊ₓ (1=≢,ω) {α ? f←↑ω ◇ f¨ 0 1ₓ ; ω} ω\n  ~((2=≢outs) ∧ ∧/ outs ∊ 0 1ₓ) ? \"DeutschOracle requires a function or 2-bit truth vector.\" •signal \"DOMAIN\" ;\n  _u.with_draw (QubitGate (⊂[(0⊃outs) ; (1-0⊃outs) ; (2+1⊃outs) ; (3-1⊃outs)])⌷𝕀 4ₓ) _u.merge_rec [\"name\":\"DeutschOracle\"]\n}\n\nDeutschJozsaOracle ← {\n  [f nb] ← ω ◇ nb ← ⌊ₓnb ◇ ns ← 2*nb\n  outs ← ⌊ₓ {[g n] ← ω ◇ 3ₓ = •nc \"g\" ? g¨ ιn ; g} [f ns]\n  ~∧/ outs ∊ 0 1ₓ ? \"Function must return 0 or 1.\" •signal \"DOMAIN\" ;\n  ones ← +/outs ◇ ~((ones=0) ∨ (ones=ns) ∨ ones=⊽⁻ns) ? \"Function must be constant or balanced.\" •signal \"DOMAIN\" ;\n  _u.with_draw (QubitGate 𝔻 ¯1*outs) _u.merge_rec [\"name\":\"DeutschJozsaOracle\"]\n}\n\nPhaseOracle ← {\n  s ← ℂ _u.unwrap ω\n  1≠≢ρs ? \"Target state must be 1D.\" •signal \"RANK\" ;\n  ~((ℓ s) ≈ 1.0) ? \"Target state must be normalized.\" •signal \"DOMAIN\" ;\n  ~(_u.is_pow_2 ≢s) ? \"Target state length must be a power of 2.\" •signal \"LENGTH\" ;\n  _u.with_draw (QubitGate (𝕀 ≢s) - ⊽ s ×⊗ +s) _u.merge_rec [\"name\":\"PhaseOracle\"]\n}\n\nGroverDiffusion ← {\n  nq ← ⌊ₓω ◇ nq&lt;1ₓ ? \"GroverDiffusion must have at least one qubit.\" •signal \"DOMAIN\" ;\n  sz ← 2*nq ◇ eq ← (szρ1.0)÷√sz\n  _u.with_draw (QubitGate (⊽ eq ×⊗ eq) - 𝕀 sz) _u.merge_rec [\"name\":\"GroverDiffusion\"]\n}\n\n_qft_qasm ← {\n  [n inv] ← α ◇ qs ← ,ω ◇ n≠≢qs ? (\"OpenQASM QFT requires \",(_u.qstr n),\" qubits.\") •signal \"LENGTH\" ;\n  nm ← inv⊃[\"QFT\" \"IQFT\"] ◇ sgn ← inv⊃[1 ¯1]\n  swaps ← (⌊n÷2) {0=α ? •json \"[]\" ; {(\"swap q[\",(_u.qstr ω⊃qs),\"], q[\",(_u.qstr ((≤n)-ω)⊃qs),\"];\")}¨ ια} 0\n  body ← _u.flat_one {\n    i ← ω ◇ js ← inv⊃[((≥i)↓ιn) ; ⌽(≥i)↓ιn] ◇ h ← ⊂(\"h q[\",(_u.qstr i⊃qs),\"];\")\n    cps ← {\"cu1(\",(_u.fstr sgn×(π1)÷2*(ω-i)),\") q[\",(_u.qstr i⊃qs),\"], q[\",(_u.qstr ω⊃qs),\"];\"}¨ js\n    inv⊃[(h , cps) ; (cps , h)]\n  }¨ inv⊃[(ιn) ; ⌽ιn]\n  _u.join_nl (⊂\"// \",nm,\" circuit (big-endian convention)\") , (inv⊃[(body , swaps) ; (swaps , body)]) , ⊂\"// End of \",nm,\" circuit\"\n}\n\nQFT ← {\n  [n inv] ← (1&lt;≢,ω)⊃[(ω $f) ; ω] ◇ n ← ⌊ₓn ◇ n&lt;1ₓ ? \"QFT requires at least 1 qubit.\" •signal \"DOMAIN\" ;\n  dim ← 2*n ◇ sgn ← inv⊃[1 ¯1]\n  _mk_gate [\"QFT\" ; ((○(sgn×2πdim)××⊗⍨ιdim)÷√dim) ; ([n inv] ↣ _qft_qasm) ; [\"inverse\":inv]]\n}",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#openqasm-2.0-parser-from_qasm",
+    "href": "gates_qubit.html#openqasm-2.0-parser-from_qasm",
+    "title": "gates_qubit",
+    "section": "OpenQASM 2.0 Parser (from_qasm)",
+    "text": "OpenQASM 2.0 Parser (from_qasm)\n\n%%bpl\n#| export_bpl: true\n_parse_num ← {[ok ns] ← •vfi (ω •replace [\"^\\s+|\\s+$\" \"\"]) •replace [\"-\" \"¯\"] ◇ (1=≢ok) ∧ ↑ok ? ↑ns ; (\"Cannot parse numeric parameter: \",ω) •signal \"DOMAIN\"}\n_FIXED_QASM ← [\"id\":I ; \"x\":X ; \"y\":Y ; \"z\":Z ; \"h\":H ; \"s\":S ; \"t\":T ; \"cx\":CX ; \"cy\":CY ; \"cz\":CZ ; \"ch\":CH ; \"swap\":SWAP ; \"cswap\":CSwap ; \"ccx\":CCX ; \"sdg\":(Phase -1π2) ; \"tdg\":(Phase -1π4)]\n_PARAM_QASM ← [\"rx\":RX ; \"ry\":RY ; \"rz\":RZ ; \"cp\":CPhase ; \"cu1\":CPhase ; \"p\":Phase]\n\nfrom_qasm ← {\n  s ← ω •replace [\"^\\s+|\\s+$\" \"\"]\n  mm ← s •r \"^measure\\s+q\\[(\\d+)\\]\\s*-&gt;\\s*c\\[(\\d+)\\]\\s*;?$\"\n  0&lt;≢mm.groups ? [Measure ; ,⌊ₓ_parse_num [0 0]⊃mm.groups] ;\n  m ← s •r \"^([A-Za-z0-9_]+)(?:\\(([^)]*)\\))?\\s+(.+?)\\s*;?$\"\n  0=≢m.groups ? (\"Unsupported OpenQASM instruction: \",s) •signal \"DOMAIN\" ;\n  [nm pstr qstr] ← 0⊃m.groups ◇ qms ← (qstr •r \"q\\[(\\d+)\\]\").groups\n  0=≢qms ? (\"No qubit register found in: \",s) •signal \"DOMAIN\" ;\n  qs ← {⌊ₓ_parse_num ↑ω}¨ qms ◇ ps ← (0&lt;≢pstr) {α ? _parse_num¨ (ω≠',')⊆ω ; ⍬} pstr\n  (⊂nm) ∊ ι₀_PARAM_QASM ? f ← nm⊃_PARAM_QASM ◇ [(f ↑ps) qs] ;\n  nm≡\"U\" ? [((3=≢ps)⊃[(Phase ↑ps) ; (R ps)]) qs] ;\n  nm≡\"u3\" ? [(U_3 ps) qs] ;\n  (⊂nm) ∊ ι₀_FIXED_QASM ? [(nm⊃_FIXED_QASM) qs] ;\n  (\"Unknown OpenQASM gate: \",nm) •signal \"DOMAIN\"\n}",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_qubit.html#tests",
+    "href": "gates_qubit.html#tests",
+    "title": "gates_qubit",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_assert (I.is_pauli 0) ∧ (X.is_pauli 0) ∧ (Y.is_pauli 0) ∧ (Z.is_pauli 0) ∧ ~(H.is_pauli 0)\n_assert (H.is_clifford 0) ∧ (S.is_clifford 0) ∧ ~(T.is_clifford 0) ∧ (CX.is_clifford 0) ∧ (SWAP.is_clifford 0) ∧ ~(CX.is_pauli 0)\n_assert (\"UNSUPPORTED\" (CCX.is_pauli _raises) 0) ∧ (\"UNSUPPORTED\" (CCX.is_clifford _raises) 0)\n_assert ((H.encodes 1 0) ≈ (÷√2)×1 1) ∧ ((X.encodes 1 0) ≈ 0 1) ∧ ((Y.encodes 1 0) ≈ 0 0j1) ∧ ((Z.encodes 0 1) ≈ 0 ¯1)\n_assert ((S · S) ≈ Z) ∧ ((T · T) ≈ S)\n_sx ← X.sqrt 0 ◇ _assert (_sx · _sx) ≈ X\n_rx ← RX π1 ◇ _assert (_rx.encodes 1 0) ≈ 0 0j¯1\n_ry ← RY π1 ◇ _assert (_ry.encodes 1 0) ≈ 0 1\n_rz ← RZ π1 ◇ _assert (_rz.encodes 1 0) ≈ 0j¯1 0\n_assert (R [1π2 1π3 1π4]) ≈ (RZ 1π4) · (RY 1π3) · RZ 1π2\n_assert (U_3 [1π2 1π3 1π4]) ≈ (RZ 1π4) · (RY 1π3) · RX 1π2\n_assert ((Measure.encodes (÷√2)×1 1) ≈ 0.5 0.5) ∧ ((Measure.to_qasm 2) ≡ \"measure q[2] -&gt; c[2];\")\n\n_assert ((CX.encodes 0 0 1 0) ≈ 0 0 0 1) ∧ ((SWAP.encodes 0 1 0 0) ≈ 0 0 1 0)\n_assert ((CCX.encodes 0 0 0 0 0 0 1 0) ≈ 0 0 0 0 0 0 0 1) ∧ ((CSwap.encodes 0 0 0 0 0 1 0 0) ≈ 0 0 0 0 0 0 1 0)\n_cx_e ← CX.convert_endianness 0 ◇ _assert (_cx_e.encodes 0 1 0 0) ≈ 0 0 0 1\n_assert ((CU X) ≈ CX) ∧ ((MCX 2) ≈ CCX) ∧ ((MCY 2) ≈ CCY) ∧ ((MCZ 2) ≈ CCZ)\n_assert ((SymmetricECR 1π4) ≈ 𝕀 4ₓ) ∧ ((AsymmetricECR [1π4 1π4]) ≈ CR 1π2)\n\n_do_0 ← DeutschOracle 0 0 ◇ _do_1 ← DeutschOracle 0 1 ◇ _assert (_do_0.is_unitary 0) ∧ (_do_1.is_unitary 0)\n_assert ((DeutschJozsaOracle [0 1 1 0 ; 2]) ≈ 𝔻 1 ¯1 ¯1 1) ∧ (\"DOMAIN\" (DeutschJozsaOracle _raises) [0 1 1 1 ; 2])\n_po ← PhaseOracle 0 1 0 0 ◇ _assert (_po.encodes 0 1 0 0) ≈ 0 ¯1 0 0\n_gd ← GroverDiffusion 2 ◇ _assert (_gd.encodes 4ρ0.5) ≈ 4ρ0.5\n_q_2 ← QFT 2 ◇ _q_2i ← QFT [2 $t] ◇ _assert (_q_2 · _q_2i) ≈ 𝕀 4ₓ\n\n_assert ((H.to_qasm 0) ≡ \"h q[0];\") ∧ ((CX.to_qasm 0 1) ≡ \"cx q[0], q[1];\")\n_assert (CCY.to_qasm 0 1 2) ≡ _u.join_nl [\"sdg q[2];\" ; \"ccx q[0], q[1], q[2];\" ; \"s q[2];\"]\n_assert (CCZ.to_qasm 0 1 2) ≡ _u.join_nl [\"h q[2];\" ; \"ccx q[0], q[1], q[2];\" ; \"h q[2];\"]\n[g_h q_h] ← from_qasm \"h q[0];\" ◇ _assert (g_h ≈ H) ∧ (q_h ≡ ,0ₓ)\n[g_cx q_cx] ← from_qasm \"cx q[0], q[1];\" ◇ _assert (g_cx ≈ CX) ∧ (q_cx ≡ 0 1ₓ)\n[g_rx q_rx] ← from_qasm \"rx(1.5707963267948966) q[0];\" ◇ _assert g_rx ≈ RX 1π2\n[g_m q_m] ← from_qasm \"measure q[1] -&gt; c[1];\" ◇ _assert (g_m.name ≡ \"Measure\") ∧ (q_m ≡ ,1ₓ)\n_ ← {_assert 0 &lt; ≢ •xml⁻ ω.draw 0}¨ [I X H S T CX SWAP CCX CSwap (QFT 3) (CU X)]\n\n\"gates_qubit tests passed\"",
+    "crumbs": [
+      "gates_qubit"
+    ]
+  },
+  {
+    "objectID": "gates_base.html",
+    "href": "gates_base.html",
+    "title": "gates_base",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_u ← •load \"../skq_bpl/utils.bpl\"\n_b ← •load \"../skq_bpl/base.bpl\"\n[†: ·: ∠: 𝕀: τ: ≈:] ← _u",
+    "crumbs": [
+      "gates_base"
+    ]
+  },
+  {
+    "objectID": "gates_base.html#basegate",
+    "href": "gates_base.html#basegate",
+    "title": "gates_base",
+    "section": "BaseGate",
+    "text": "BaseGate\nUnitary operator \\(U U^\\dagger = I\\) with kernel density \\(\\operatorname{Tr}(UV)\\), Hilbert-Schmidt inner product \\(\\operatorname{Tr}(U^\\dagger V)\\), and endianness permutation.\n\n%%bpl\n#| export_bpl: true\n_check_u ← {\n  v ← _u.unwrap ω\n  ~(_u.is_unitary_m v) ? \"Other object must be a unitary gate.\" •signal \"DOMAIN\" ;\n  α ≠⍥≢ v ? \"Gates must have the same dimension.\" •signal \"LENGTH\" ;\n  v\n}\n_conv_end ← {\n  n ← ≢ω ◇ ~(_u.is_pow_2 n) ? \"Endianness conversion requires a power-of-2 dimension.\" •signal \"DOMAIN\" ;\n  k ← _u.log_2 n ◇ k≤1 ? BaseGate ω ; p ← _u.endian_perm k ◇ BaseGate [p p]⌷ω\n}\n\n_BG_Z ← [\"is_unitary\":_u.is_unitary_m ; \"convert_endianness\":_conv_end]\n_BG_O ← [\"kernel_density\":({τ α · α _check_u ω}) ; \"hilbert_schmidt_inner_product\":({τ († α) · α _check_u ω})]\n\nBaseGate ← {\n  op ← _b.Operator ω ◇ m ← op.m\n  ~(_u.is_unitary_m m) ? \"Gate must be unitary.\" •signal \"DOMAIN\" ;\n  op _u.extend [[\"kind\":\"BaseGate\"] ; m ; _BG_Z ; _BG_O]\n}",
+    "crumbs": [
+      "gates_base"
+    ]
+  },
+  {
+    "objectID": "gates_base.html#globalphase-presets",
+    "href": "gates_base.html#globalphase-presets",
+    "title": "gates_base",
+    "section": "GlobalPhase & Presets",
+    "text": "GlobalPhase & Presets\n\\[G(\\phi) = \\begin{pmatrix} e^{i\\phi} \\end{pmatrix}, \\qquad G(\\phi)^{-1} = G(-\\phi), \\qquad G(\\phi_1)G(\\phi_2) = G(\\phi_1 + \\phi_2)\\]\n\n%%bpl\n#| export_bpl: true\n_GP_Z ← [\"is_1x1\":({(ρω.m)≡1 1ₓ}) ; \"inverse\":({GlobalPhase -ω.phase})]\n_GP_O ← [\n  \"combine\":({~(\"phase\" _u.has_key ω) ? \"Can only combine with another GlobalPhase.\" •signal \"DOMAIN\" ; GlobalPhase α.phase + ω.phase}) ;\n  \"multiply\":({~(\"scalar\" _u.has_key ω) ? \"Can only multiply with another GlobalPhase.\" •signal \"DOMAIN\" ; GlobalPhase ∠ α.scalar × ω.scalar})\n]\n\nGlobalPhase ← {\n  sc ← ○ω ◇ bg ← BaseGate 1 1ρsc ◇ ph ← ∠ sc ◇ st ← [\"m\":bg.m ; \"scalar\":sc ; \"phase\":ph]\n  bg _u.extend [[\"kind\":\"GlobalPhase\" ; \"name\":\"GlobalPhase\" ; \"scalar\":sc ; \"phase\":ph] ; st ; _GP_Z ; _GP_O]\n}\n\n[Identity QuarterPhase HalfPhase ThreeQuarterPhase FullPhase] ← GlobalPhase¨ 0.0 (1π2) (π1) (3π2) (π2)",
+    "crumbs": [
+      "gates_base"
+    ]
+  },
+  {
+    "objectID": "gates_base.html#tests",
+    "href": "gates_base.html#tests",
+    "title": "gates_base",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_Z ← BaseGate [1 0 ◇ 0 ¯1] ◇ _X ← BaseGate [0 1 ◇ 1 0] ◇ _I ← BaseGate 𝕀 2ₓ\n_assert (_Z.is_unitary 0) ∧ (_Z.is_hermitian 0) ∧ (2ₓ = _Z.num_levels 0) ∧ (_Z.is_equal _Z) ∧ ~(_Z.is_equal _X)\n_assert (_I.commute _X) ∧ ~(_X.commute _Z) ∧ (\"DOMAIN\" (BaseGate _raises) [1 2 ◇ 3 4])\n_assert ((_X.kernel_density _Z) ≈ 0j0) ∧ ((_I.kernel_density _I) ≈ 2j0)\n_assert ((_X.hilbert_schmidt_inner_product _Z) ≈ 0j0) ∧ ((_I.hilbert_schmidt_inner_product _I) ≈ 2j0)\n\n_gp ← GlobalPhase 1π4\n_assert (_gp.is_1x1 0) ∧ (_gp.scalar ≈ ○1π4) ∧ ((_gp.inverse 0).phase ≈ ¯1π4)\n_assert ((_gp.combine GlobalPhase -π1).phase ≈ ¯3π4) ∧ ((_gp.multiply GlobalPhase 1π2).phase ≈ 3π4)\n_assert (QuarterPhase.scalar ≈ 0j1) ∧ ((QuarterPhase.combine QuarterPhase).phase ≈ π1)\n_assert (HalfPhase.scalar ≈ ¯1j0) ∧ (ThreeQuarterPhase.scalar ≈ 0j¯1) ∧ (FullPhase.scalar ≈ 1j0)\n\n\"gates_base tests passed\"",
+    "crumbs": [
+      "gates_base"
+    ]
+  },
+  {
+    "objectID": "base.html",
+    "href": "base.html",
+    "title": "base",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_u ← •load \"../skq_bpl/utils.bpl\"\n[†: ·: ℂ: τ: ‖: ≈:] ← _u",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#operator",
+    "href": "base.html#operator",
+    "title": "base",
+    "section": "Operator",
+    "text": "Operator\n\\[\\text{encodes}: |\\psi\\rangle \\mapsto A|\\psi\\rangle, \\qquad \\text{decodes}: |\\psi\\rangle \\mapsto A^\\dagger|\\psi\\rangle, \\qquad [A, B] = 0\\]\n\n%%bpl\n#| export_bpl: true\n_op_eq ← {b ← _u.unwrap ω ◇ α ≢⍥ρ b ? $f ; ∧/, (|α-b) ≤ 1e¯8}\n_op_commute ← {\n  b ← _u.unwrap ω\n  2≠≢ρb ? \"Other object must be a valid 2D Operator.\" •signal \"DOMAIN\" ;\n  α ≠⍥≢ b ? \"Operators must have the same dimension.\" •signal \"LENGTH\" ;\n  (α · b) ≈ b · α\n}\n_op_enc ← {α · ℂ _u.unwrap ω}\n_op_dec ← {(† α) · ℂ _u.unwrap ω}\n\n_OP_Z ← [\n  \"is_square\":(=/∘ρ) ; \"is_2d\":((2=≢)∘ρ) ;\n  \"is_hermitian\":_u.is_hermitian_m ; \"is_identity\":_u.is_identity_m ;\n  \"num_levels\":(⌊ₓ∘≢) ; \"trace\":τ ; \"conjugate_transpose\":† ;\n  \"eigenvalues\":_u.eigvals_m ; \"eigenvectors\":_u.eigvecs_m ; \"frobenius_norm\":‖\n]\n_OP_O ← [\n  \"encodes\":_op_enc ; \"decodes\":_op_dec ; \"apply\":_op_enc ;\n  \"is_at_least_nxn\":({∧/ (ρα) ≥ ⌊ₓω}) ;\n  \"is_power_of_n_shape\":({n ← ⌊ₓω ◇ ∧/ n _u.is_pow_n¨ ρα}) ;\n  \"is_equal\":_op_eq ; \"commute\":_op_commute\n]\n\nOperator ← {\n  m ← ℂ _u.unwrap ω\n  2≠≢ρm ? \"Quantum operator must be a 2D matrix.\" •signal \"RANK\" ;\n  ~(=/ρm) ? \"Quantum operator must be a square matrix.\" •signal \"LENGTH\" ;\n  1&gt;≢m ? \"Operator must be at least a 1x1 matrix.\" •signal \"DOMAIN\" ;\n  [\"m\":m ; \"kind\":\"Operator\" ; \"shape\":(ρm)] _u.extend [⍬ ; m ; _OP_Z ; _OP_O]\n}",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#hermitianoperator",
+    "href": "base.html#hermitianoperator",
+    "title": "base",
+    "section": "HermitianOperator",
+    "text": "HermitianOperator\nA self-adjoint observable \\(H = H^\\dagger\\) (\\(n \\ge 2\\)).\n\n%%bpl\n#| export_bpl: true\nHermitianOperator ← {\n  op ← Operator ω\n  ~(op.is_hermitian 0) ? \"Hermitian operator must be Hermitian.\" •signal \"DOMAIN\" ;\n  ~(op.is_at_least_nxn 2) ? \"Hermitian operator must be at least a 2x2 matrix.\" •signal \"DOMAIN\" ;\n  op _u.merge_rec [\"kind\":\"HermitianOperator\"]\n}",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#tests",
+    "href": "base.html#tests",
+    "title": "base",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_op ← Operator [1 0 ◇ 0 ¯1]\n_assert (_op.is_square 0) ∧ (_op.is_2d 0) ∧ (_op.is_hermitian 0) ∧ ~(_op.is_identity 0)\n_assert (2ₓ = _op.num_levels 0) ∧ ((_op.trace 0) ≈ 0j0) ∧ ((_op.frobenius_norm 0) ≈ √2) ∧ ((_op.eigenvalues 0) ≈ ¯1 1)\n_assert ((_op.encodes 0 1) ≈ 0 ¯1) ∧ ((_op.decodes 0 ¯1) ≈ 0 1)\n_assert (_op.commute Operator [2 0 ◇ 0 3]) ∧ ~(_op.commute Operator [0 1 ◇ 1 0])\n_assert (\"RANK\" (Operator _raises) 1 2 3) ∧ (\"LENGTH\" (Operator _raises) [1 2 3 ◇ 4 5 6])\n\n_h ← HermitianOperator [0 0j¯1 ◇ 0j1 0]\n_assert (_h.is_hermitian 0) ∧ ((_h.eigenvalues 0) ≈ ¯1 1)\n_assert (\"DOMAIN\" (HermitianOperator _raises) [1 2 ◇ 3 4]) ∧ (\"DOMAIN\" (HermitianOperator _raises) 1 1ρ1)\n\n\"base tests passed\"",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "utils.html",
+    "href": "utils.html",
+    "title": "utils",
+    "section": "",
+    "text": "Keyed records serve as lightweight objects. bind_z binds zero-arg methods, bind_o binds one-arg methods, get_or reads a key with fallback, and extend merges fields and bound methods onto a parent record while attaching native •mime matrix display (with_repr).\n\n%%bpl\n#| export_bpl: true\non ← {⍹ ⍶}\n_az ← {[f p] ← ω ◇ f p}\n_ao ← {[f p] ← α ◇ p f ω}\nbind_z ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] on _az}¨ :ω)}\nbind_o ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] ↣ _ao}¨ :ω)}\n\nis_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ \"mixed\"}\nhas_key ← {is_rec ω ? (⊂α) ∊ ι₀ω ; $f}\nget_or ← {[k d] ← α ◇ k has_key ω ? k⊃ω ; d}\nkind_of ← {[\"kind\" \"\"] get_or ω}\nunwrap ← {\"m\" has_key ω ? ω.m ; ω}\nmerge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}\n_show_m ← {•mime ω.m}\nwith_repr ← {\"m\" has_key ω ? _show_mˢ •mime ω ; ω}\nextend ← {[f st mz mo] ← ω ◇ with_repr α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#record-method-binding",
+    "href": "utils.html#record-method-binding",
+    "title": "utils",
+    "section": "",
+    "text": "Keyed records serve as lightweight objects. bind_z binds zero-arg methods, bind_o binds one-arg methods, get_or reads a key with fallback, and extend merges fields and bound methods onto a parent record while attaching native •mime matrix display (with_repr).\n\n%%bpl\n#| export_bpl: true\non ← {⍹ ⍶}\n_az ← {[f p] ← ω ◇ f p}\n_ao ← {[f p] ← α ◇ p f ω}\nbind_z ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] on _az}¨ :ω)}\nbind_o ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] ↣ _ao}¨ :ω)}\n\nis_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ \"mixed\"}\nhas_key ← {is_rec ω ? (⊂α) ∊ ι₀ω ; $f}\nget_or ← {[k d] ← α ◇ k has_key ω ? k⊃ω ; d}\nkind_of ← {[\"kind\" \"\"] get_or ω}\nunwrap ← {\"m\" has_key ω ? ω.m ; ω}\nmerge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}\n_show_m ← {•mime ω.m}\nwith_repr ← {\"m\" has_key ω ? _show_mˢ •mime ω ; ω}\nextend ← {[f st mz mo] ← ω ◇ with_repr α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#unicode-quantum-math-primitives",
+    "href": "utils.html#unicode-quantum-math-primitives",
+    "title": "utils",
+    "section": "Unicode Quantum Math Primitives",
+    "text": "Unicode Quantum Math Primitives\nSingle-character mathematical symbols that transparently accept both raw arrays and skq-bpl records (unwrapping .m automatically):\n\n\n\n\n\n\n\n\nSymbol\nAlias\nDefinition\n\n\n\n\n†\ndagger\nHermitian adjoint \\(M^\\dagger = \\overline{M}^\\top\\) ((+⍉)∘unwrap)\n\n\n·\n—\nMatrix / inner product \\(AB\\) ((+.×)⍥unwrap; upgraded in circuits for gates/circuits/channels)\n\n\n⨂\nkron / tensor\nKronecker / tensor product \\(A \\otimes B\\) (upgraded in circuits for gates/states/channels)\n\n\n≈\nclose\nApproximate equality \\(A \\approx B\\) (dyadic & monadic)\n\n\n𝕀\neye\nIdentity matrix \\(I_n\\)\n\n\n𝔻\ndiag\nDiagonal matrix \\(\\operatorname{diag}(v)\\)\n\n\nτ\ntr\nMatrix trace \\(\\operatorname{Tr}(M)\\)\n\n\n‖\nfrob\nFrobenius norm \\(\\|M\\|_F\\)\n\n\nℂ / ℝ / ℑ / ∠\nto_complex / re / im / angle\nComplex cast, real/imag parts, phase\n\n\nℙ / ℓ\nprobs / norm\nBorn probabilities \\(|\\psi|^2\\), Euclidean norm \\(\\|\\psi\\|_2\\)\n\n\n\n\n%%bpl\n#| export_bpl: true\n† ← (+⍉)∘unwrap\n· ← (+.×)⍥unwrap\nℂ ← (0j0+)∘unwrap\nℝ ← (↑⍤1∘∨)∘unwrap\nℑ ← ((1↣⌷)⍤1∘∨)∘unwrap\n∠ ← ((1↣⌷)⍤1∘∧)∘unwrap\nℙ ← ℝ∘(⊢×+)∘unwrap\nℓ ← √∘(+/)∘ℙ\n\n𝕀 ← 1.0×(=⊗)⍨∘ι\n𝔻 ← {x ← unwrap ω ◇ x × =⊗⍨ι≢x}\nτ ← (+/)∘(0 0↣⍉)∘unwrap\n‖ ← √∘(+/)∘,∘⊼∘|∘unwrap\n_kron ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}\n⨂ ← _kron⍥unwrap\n_≈ ← {a ← unwrap α ◇ b ← unwrap ω ◇ a ≢⍥ρ b ? $f ; ∧/, (|a-b) ≤ 1e¯8 + 1e¯5×|b}\n≈ ← {(0⊃ω) _≈ 1⊃ω} ⊘ _≈\n\ndagger ← † ◇ to_complex ← ℂ ◇ re ← ℝ ◇ im ← ℑ ◇ angle ← ∠ ◇ probs ← ℙ ◇ norm ← ℓ\neye ← 𝕀 ◇ diag ← 𝔻 ◇ tr ← τ ◇ frob ← ‖ ◇ kron ← ⨂ ◇ close ← ≈",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#spectral-functions-bit-indexing-matrix-predicates",
+    "href": "utils.html#spectral-functions-bit-indexing-matrix-predicates",
+    "title": "utils",
+    "section": "Spectral Functions, Bit Indexing, & Matrix Predicates",
+    "text": "Spectral Functions, Bit Indexing, & Matrix Predicates\n\\[M = M^\\dagger, \\qquad U U^\\dagger = I, \\qquad M \\succeq 0, \\qquad f(M) = V f(\\Lambda) V^{-1}\\]\n\n%%bpl\n#| export_bpl: true\nis_pow_n ← {n ← ⌊ₓα ◇ x ← ⌊ₓω ◇ (n&lt;2ₓ) ∨ x&lt;1ₓ ? $f ; {0=n|ω ? ∇ ω÷n ; ω=1ₓ} x}\nis_pow_2 ← {2 is_pow_n ω}\nlog_2 ← {⌊ₓ0.5 + 2⊛ω}\nendian_perm ← {2⊥⌽(ωρ2)⊤ι2*ω}\n\neigvals_m ← {(\"eigen\" •decompose ω).values}\neigvecs_m ← {(\"eigen\" •decompose ω).vectors}\nmfn ← {e ← \"eigen\" •decompose ω ◇ e.values ← ⍶ e.values ◇ \"eigen\" •decompose⁻ e}\nmsqrt ← √ mfn\nmexpm ← * mfn\npsd_sqrt ← {√0⌈ℝ ω} mfn\n\nis_hermitian_m ← ⊢ ≈ †\nis_unitary_m ← (⊢ · †) ≈ 𝕀∘≢\nis_identity_m ← ⊢ ≈ 𝕀∘≢\nis_psd_m ← ∧/∘(¯1e¯10≤)∘ℝ∘eigvals_m",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#string-openqasm-state-sampling-helpers",
+    "href": "utils.html#string-openqasm-state-sampling-helpers",
+    "title": "utils",
+    "section": "String, OpenQASM, & State Sampling Helpers",
+    "text": "String, OpenQASM, & State Sampling Helpers\n\n%%bpl\n#| export_bpl: true\nnl ← ,•ucs 10ₓ\nqstr ← •json⁻∘(⌊ₓ)\nfstr ← {x ← 1.0×ω ◇ x=0 ? \"0\" ; •json⁻ x}\njoin_nl ← {(0=≢ω) ? \"\" ; 1↓∊(nl,)¨ω}\nflat_one ← {(0=≢ω) ? •json \"[]\" ; ,/ ω}\n\ncheck_quantum_state_array ← {\n  x ← unwrap ω\n  2≠≢ρx ? \"Input must be a 2D array.\" •signal \"RANK\" ;\n  ~((ℓ⍤1 x) ≈ (≢x)ρ1.0) ? \"Input state vectors must be normalized.\" •signal \"DOMAIN\" ;\n  n ← 1⊃ρx ◇ ~(is_pow_2 n) ? (\"Expected power-of-2 state vector length, got \",⍕n) •signal \"LENGTH\" ;\n  $t\n}\nto_bitstring ← {s ← \"01\"⌷⍨⊂⌊ₓω ◇ 1=≢ρω ? s ; ↓s}\nsample_probs ← {(≤≢ω) ⌊ (+\\ω)⍸α}\nmeasure_state ← {(¿0.0) sample_probs ℙ unwrap ω} ⊘ {(α.roll 0.0) sample_probs ℙ unwrap ω}",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#visualizations-matrix_heatmap-plot-bloch-svg",
+    "href": "utils.html#visualizations-matrix_heatmap-plot-bloch-svg",
+    "title": "utils",
+    "section": "Visualizations: matrix_heatmap (•plot) & bloch (•svg)",
+    "text": "Visualizations: matrix_heatmap (•plot) & bloch (•svg)\n\\[\\vec{r} = (\\sin\\theta\\cos\\phi,\\; \\sin\\theta\\sin\\phi,\\; \\cos\\theta), \\qquad \\theta = 2\\arccos|a|, \\quad \\phi = \\arg b - \\arg a\\]\n\n%%bpl\n#| export_bpl: true\n_el_line ← •element \"line\"\n_el_rect ← •element \"rect\"\n_el_circ ← •element \"circle\"\n_el_elps ← •element \"ellipse\"\n_el_text ← •element \"text\"\n\nmatrix_heatmap ← {\n  α ← \"Matrix Heatmap\"\n  [\"mark\":\"cell\" ; \"title\":α ; \"colorbar\":$t ; \"x\":[\"title\":\"Column Index\"] ; \"y\":[\"title\":\"Row Index\"]] •plot ℝ unwrap ω\n}\n\nbloch_coords ← {\n  s ← ℂ unwrap ω\n  2≠≢s ? \"Bloch sphere requires a single-qubit state vector of length 2.\" •signal \"LENGTH\" ;\n  [a b] ← s ◇ th ← ⊽2○⁻1⌊|a ◇ ph ← (∠ b) - ∠ a\n  ((1○th)×2 1○ph),2○th\n}\n\n_proj ← {[x y z] ← ω ◇ [160 + 110×(y - 0.35×x) ; 160 - 110×(z - 0.25×x)]}\n_bline ← {[a b col w dash] ← ω ◇ _el_line [\"x1\":a₀ \"y1\":a₁ \"x2\":b₀ \"y2\":b₁ \"stroke\":col \"stroke-width\":w \"stroke-dasharray\":dash]}\n_btxt ← {[p lbl] ← ω ◇ [\"x\":p₀ \"y\":p₁ \"fill\":\"#0f172a\" \"font-size\":13 \"font-family\":\"monospace\" \"text-anchor\":\"middle\"] _el_text lbl}\n\nbloch ← {\n  o ← _proj 0 0 0 ◇ tip ← _proj bloch_coords ω\n  [pz mz px mx py my] ← _proj¨ [0 0 1 ; 0 0 ¯1 ; 1 0 0 ; ¯1 0 0 ; 0 1 0 ; 0 ¯1 0]\n  [\"viewBox\":\"0 0 320 320\" \"width\":320 \"height\":320] •svg [\n    _el_circ [\"cx\":160 \"cy\":160 \"r\":110 \"fill\":\"#e8f1fb\" \"fill-opacity\":0.55 \"stroke\":\"#3b82f6\" \"stroke-width\":1.5] ;\n    _el_elps [\"cx\":160 \"cy\":160 \"rx\":110 \"ry\":32 \"fill\":\"none\" \"stroke\":\"#64748b\" \"stroke-dasharray\":\"4,4\"] ;\n    _bline [mz pz \"#334155\" 1.2 \"\"] ; _bline [my py \"#334155\" 1.2 \"\"] ; _bline [mx px \"#334155\" 1.2 \"3,3\"] ;\n    _bline [o tip \"#16a34a\" 3.5 \"\"] ;\n    _el_circ [\"cx\":tip₀ \"cy\":tip₁ \"r\":5 \"fill\":\"#16a34a\"] ;\n    _btxt [(pz + 0 ¯10) \"|0&gt;\"] ; _btxt [(mz + 0 16) \"|1&gt;\"] ;\n    _btxt [(px + ¯16 14) \"|+&gt;\"] ; _btxt [(mx + 16 ¯6) \"|-&gt;\"] ;\n    _btxt [(py + 18 4) \"|i&gt;\"] ; _btxt [(my + ¯20 4) \"|-i&gt;\"]\n  ]\n}",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#circuit-diagram-visualization-draw_circuit-with_draw",
+    "href": "utils.html#circuit-diagram-visualization-draw_circuit-with_draw",
+    "title": "utils",
+    "section": "Circuit Diagram Visualization (draw_circuit & with_draw)",
+    "text": "Circuit Diagram Visualization (draw_circuit & with_draw)\nNative •svg circuit renderer for any QubitGate, Concat layer, or Circuit.\n\n%%bpl\n#| export_bpl: true\n_wy ← {34 + 44×ω}\n_L_MAP ← [\"PhaseOracle\":\"Oracle\" ; \"GroverDiffusion\":\"Diff\" ; \"DeutschOracle\":\"U_f\" ; \"DeutschJozsaOracle\":\"U_f\" ; \"CustomQubitGate\":\"U\" ; \"QubitGate\":\"U\"]\n_CTRL_BOX ← [\"CY\":\"Y\" ; \"CZ\":\"Z\" ; \"CH\":\"H\" ; \"CS\":\"S\" ; \"CT\":\"T\" ; \"CPhase\":\"P\" ; \"CCY\":\"Y\" ; \"CCZ\":\"Z\" ; \"CU\":\"U\" ; \"MCU\":\"U\" ; \"MCX\":\"X\" ; \"MCY\":\"Y\" ; \"MCZ\":\"Z\"]\n\n_glbl ← {\n  nm ← [\"name\" \"U\"] get_or ω\n  (nm≡\"QFT\") ∧ (\"inverse\" has_key ω) ? ω.inverse⊃[\"QFT\" \"IQFT\"] ;\n  (⊂nm) ∊ ι₀_L_MAP ? nm⊃_L_MAP ; nm\n}\n_gcol ← {\n  (⊂ω) ∊ [\"X\" \"Y\" \"Z\" \"H\" \"RX\" \"RY\" \"RZ\" \"R\" \"U3\"] ? \"#3b82f6\" ;\n  (⊂ω) ∊ [\"S\" \"T\" \"Phase\" \"CS\" \"CT\" \"CPhase\"] ? \"#8b5cf6\" ;\n  ω≡\"Measure\" ? \"#334155\" ; \"#0d9488\"\n}\n_dx ← {[x y] ← ω ◇ [_el_line [\"x1\":(x-7) \"y1\":(y-7) \"x2\":(x+7) \"y2\":(y+7) \"stroke\":\"#0f172a\" \"stroke-width\":2] ; _el_line [\"x1\":(x-7) \"y1\":(y+7) \"x2\":(x+7) \"y2\":(y-7) \"stroke\":\"#0f172a\" \"stroke-width\":2]]}\n_dplus ← {[x y] ← ω ◇ [_el_circ [\"cx\":x \"cy\":y \"r\":12 \"fill\":\"#ffffff\" \"stroke\":\"#2563eb\" \"stroke-width\":2] ; _el_line [\"x1\":(x-12) \"y1\":y \"x2\":(x+12) \"y2\":y \"stroke\":\"#2563eb\" \"stroke-width\":2] ; _el_line [\"x1\":x \"y1\":(y-12) \"x2\":x \"y2\":(y+12) \"stroke\":\"#2563eb\" \"stroke-width\":2]]}\n_dbox ← {\n  [x y_0 y_1 lbl fill] ← ω ◇ w ← 28⌈12 + 8×≢lbl ◇ h ← (y_1 - y_0) + 28\n  [_el_rect [\"x\":(x - ⊽⁻w) \"y\":(y_0 - 14) \"width\":w \"height\":h \"rx\":5 \"fill\":fill \"stroke\":\"#0f172a\" \"stroke-width\":1.2] ;\n   [\"x\":x \"y\":(4 + ⊽⁻(y_0 + y_1)) \"fill\":\"#ffffff\" \"font-size\":12 \"font-family\":\"monospace\" \"font-weight\":\"bold\" \"text-anchor\":\"middle\"] _el_text lbl]\n}\n_dctrl ← {\n  [x off nc k t_els] ← ω ◇ y_0 ← _wy off ◇ y_1 ← _wy (off + ≤k)\n  (⊂_el_line [\"x1\":x \"y1\":y_0 \"x2\":x \"y2\":y_1 \"stroke\":\"#2563eb\" \"stroke-width\":2]) , ({_el_circ [\"cx\":x \"cy\":(_wy ω) \"r\":5 \"fill\":\"#2563eb\"]}¨ off + ιnc) , t_els\n}\n_dgate ← {\n  [g off nq x skip_i] ← ω ◇ nm ← [\"name\" \"U\"] get_or g ◇ k ← g.num_qubits ◇ y_0 ← _wy off ◇ y_1 ← _wy (off + ≤k)\n  skip_i ∧ nm≡\"I\" ? ⍬ ;\n  nm≡\"Measure\" ? flat_one {_dbox [x (_wy ω) (_wy ω) \"M\" \"#334155\"]}¨ ιnq ;\n  nm≡\"SWAP\" ? (⊂_el_line [\"x1\":x \"y1\":y_0 \"x2\":x \"y2\":y_1 \"stroke\":\"#0f172a\" \"stroke-width\":2]) , (_dx [x y_0]) , _dx [x y_1] ;\n  nm≡\"CSwap\" ? _dctrl [x off 1ₓ k ((_dx [x (_wy ≥off)]) , _dx [x y_1])] ;\n  (⊂nm) ∊ [\"CX\" \"CCX\"] ? _dctrl [x off (≤k) k (_dplus [x y_1])] ;\n  (⊂nm) ∊ ι₀_CTRL_BOX ? nc ← [\"num_ctrl_qubits\" (((⊂nm) ∊ [\"CCY\" \"CCZ\"])⊃[1ₓ 2ₓ])] get_or g ◇ _dctrl [x off nc k (_dbox [x (_wy off+nc) y_1 (nm⊃_CTRL_BOX) (_gcol nm)])] ;\n  _dbox [x y_0 y_1 (_glbl g) (_gcol nm)]\n}\n_dstep ← {\n  [step nq x] ← ω ◇ k ← [\"kind\" \"\"] get_or step\n  k≢\"Concat\" ? _dgate [step 0ₓ nq x $f] ;\n  gs ← step.gates ◇ offs ← ¯1↓0ₓ,+\\ ({ω.num_qubits}¨ gs)\n  flat_one gs {_dgate [α ω nq x $t]}¨ offs\n}\n\ndraw_circuit ← {\n  k ← [\"kind\" \"\"] get_or ω ◇ steps ← (k≡\"Circuit\") {α ? ω.gates ; ,⊂ω} ω\n  nq ← ω.num_qubits ◇ ns ← ≢steps ◇ w ← 96 + 68×ns ◇ h ← 24 + 44×nq\n  bg ← ⊂_el_rect [\"x\":0 \"y\":0 \"width\":w \"height\":h \"rx\":8 \"fill\":\"#f8fafc\" \"stroke\":\"#e2e8f0\"]\n  wires ← flat_one {y ← _wy ω ◇ [[\"x\":22 \"y\":(y+4) \"fill\":\"#334155\" \"font-size\":12 \"font-family\":\"monospace\" \"text-anchor\":\"middle\"] _el_text (\"q\",qstr ω) ; _el_line [\"x1\":42 \"y1\":y \"x2\":(w-16) \"y2\":y \"stroke\":\"#94a3b8\" \"stroke-width\":1.5]]}¨ ιnq\n  body ← flat_one steps {_dstep [α nq (76 + 68×ω)]}¨ ιns\n  [\"viewBox\":(\"0 0 \",(qstr w),\" \",qstr h) \"width\":w \"height\":h] •svg bg , wires , body\n}\n_draw_spec ← {\n  k ← kind_of ω ◇ s ← [\"kind\":k ; \"name\":([\"name\" \"U\"] get_or ω) ; \"num_qubits\":ω.num_qubits]\n  s ← (\"inverse\" has_key ω) {α ? (0⊃ω) merge_rec [\"inverse\":(1⊃ω).inverse] ; 0⊃ω} [s ω]\n  s ← (\"num_ctrl_qubits\" has_key ω) {α ? (0⊃ω) merge_rec [\"num_ctrl_qubits\":(1⊃ω).num_ctrl_qubits] ; 0⊃ω} [s ω]\n  (⊂k) ∊ [\"Concat\" \"Circuit\"] ? s merge_rec [\"gates\":(∇¨ ω.gates)] ; s\n}\nwith_draw ← {ω merge_rec [\"draw\":((_draw_spec ω) on draw_circuit)]}\n_show_svg ← {[\"image/svg+xml\":(•xml⁻ draw_circuit _draw_spec ω) ; \"text/plain\":(\"Circuit(\",(qstr ω.num_qubits),\"q, \",(qstr ≢ω.gates),\" steps)\")]}\nwith_svg_repr ← {_show_svgˢ •mime ω}",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "utils.html#tests",
+    "href": "utils.html#tests",
+    "title": "utils",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_assert ((𝕀 2ₓ) ≈ [1 0 ◇ 0 1]) ∧ ((0 1 ⨂ 0 1) ≈ 0 0 0 1)\n_assert ((τ [1 2 ◇ 3 4]) ≈ 5) ∧ ((‖ 3 4) ≈ 5) ∧ ((ℓ (÷√2)×1 1) ≈ 1)\n_assert ((endian_perm 2ₓ) ≡ 0 2 1 3ₓ) ∧ ((endian_perm 3ₓ) ≡ 0 4 2 6 1 5 3 7ₓ)\n_assert ((msqrt [0 1 ◇ 1 0]) · (msqrt [0 1 ◇ 1 0])) ≈ [0 1 ◇ 1 0]\n_assert (mexpm (0j1×1π2)×[0 1 ◇ 1 0]) ≈ [0 0j1 ◇ 0j1 0]\n_assert (is_hermitian_m [0 0j¯1 ◇ 0j1 0]) ∧ (is_unitary_m [0 1 ◇ 1 0]) ∧ (is_identity_m 𝕀 2ₓ) ∧ (is_psd_m 𝕀 2ₓ)\n_assert ((fstr ¯0.0) ≡ \"0\") ∧ ((fstr ¯1.5) ≡ \"-1.5\") ∧ ((qstr 42) ≡ \"42\")\n\n_assert check_quantum_state_array [1 0 ◇ 0 1]\n_assert check_quantum_state_array (÷√2)×[1 1 ◇ 1 ¯1]\n_assert (\"RANK\" (check_quantum_state_array _raises) 1 0) ∧ (\"DOMAIN\" (check_quantum_state_array _raises) [1 1 ◇ 0 1])\n_assert ((to_bitstring 1 0 1) ≡ \"101\") ∧ ((to_bitstring [0 1 ◇ 1 0]) ≡ [\"01\" \"10\"])\n\n_rng ← •rand 42\n_assert (0 = _rng measure_state 1 0) ∧ (1 = _rng measure_state 0 1)\n_s ← {_rng measure_state (÷√2)×1 0 0 1}¨ ι200ₓ\n_assert (∧/ _s ∊ 0 3ₓ) ∧ (0 &lt; +/_s=0ₓ) ∧ (0 &lt; +/_s=3ₓ)\n\n_assert ((bloch_coords 1 0) ≈ 0 0 1) ∧ ((bloch_coords 0 1) ≈ 0 0 ¯1) ∧ ((bloch_coords (÷√2)×1 1) ≈ 1 0 0) ∧ ((bloch_coords (÷√2)×[1 0j1]) ≈ 0 1 0)\n_assert 0 &lt; ≢ •xml⁻ bloch (÷√2)×1 1\n_ ← \"Hadamard\" matrix_heatmap (÷√2)×[1 1 ◇ 1 ¯1]\n_assert 0 &lt; ≢ •xml⁻ draw_circuit [\"kind\":\"QubitGate\" ; \"name\":\"H\" ; \"num_qubits\":1ₓ]\n\n_rec ← with_repr [\"m\":(2 2ρ0 1 1 0) ; \"kind\":\"Demo\"]\n_assert ((† _rec) ≈ 2 2ρ0 1 1 0) ∧ ((_rec · _rec) ≈ 𝕀 2ₓ) ∧ (_rec ≈ 2 2ρ0 1 1 0)\n_assert 0 &lt; ≢ (\"text/plain\" ⊃ •mime _rec)\n\"utils tests passed\"",
+    "crumbs": [
+      "utils"
+    ]
+  },
+  {
+    "objectID": "circuits.html",
+    "href": "circuits.html",
+    "title": "circuits",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_u ← •load \"../skq_bpl/utils.bpl\"\n_gq ← •load \"../skq_bpl/gates_qubit.bpl\"\n_qi ← •load \"../skq_bpl/quantum_info.bpl\"\n[†: ℂ: ℓ: ≈:] ← _u",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "circuits.html#parallel-composition-concat-polymorphic",
+    "href": "circuits.html#parallel-composition-concat-polymorphic",
+    "title": "circuits",
+    "section": "Parallel Composition (Concat & Polymorphic ⨂)",
+    "text": "Parallel Composition (Concat & Polymorphic ⨂)\n\\[U_{\\text{layer}} = G_0 \\otimes G_1 \\otimes \\cdots \\otimes G_{k-1}\\]\n⨂ (alias tensor) builds flat Concat layers when given gates (H ⨂ I ⨂ X), tensors Statevectors, DensityMatrixes, and QuantumChannels, and falls back to the raw Kronecker product on arrays.\n\n%%bpl\n#| export_bpl: true\n_con_enc ← {α _u.· ℂ _u.unwrap ω}\n_con_dec ← {(† α) _u.· ℂ _u.unwrap ω}\n_CON_O ← [\"encodes\":_con_enc ; \"decodes\":_con_dec ; \"apply\":_con_enc]\n\n_mk_concat ← {\n  [gs em] ← ω\n  _u.with_draw [\"kind\":\"Concat\" ; \"name\":\"Concat\" ; \"gates\":gs ; \"m\":em ; \"encoding_matrix\":em ; \"num_qubits\":(+/ {ω.num_qubits}¨ gs)] _u.extend [⍬ ; em ; ⍬ ; _CON_O]\n}\nConcat ← {\n  gs ← ω ◇ 2&gt;≢gs ? \"Concat must have at least 2 gates.\" •signal \"LENGTH\" ;\n  ~(∧/ {\"m\" _u.has_key ω}¨ gs) ? \"All gates in Concat must be Operators.\" •signal \"DOMAIN\" ;\n  _mk_concat [gs ; (_u.⨂/ {ω.m}¨ gs)]\n}\n\n_is_gate ← {(\"num_qubits\" _u.has_key ω) ∧ (\"m\" _u.has_key ω) ∧ ~((⊂_u.kind_of ω) ∊ [\"Statevector\" \"DensityMatrix\" \"Hamiltonian\" \"HadamardMatrix\"])}\n_gs ← {(\"Concat\" ≡ _u.kind_of ω) ? ω.gates ; ,⊂ω}\n\n⨂ ← {\n  (_is_gate α) ∧ _is_gate ω ? _mk_concat [((_gs α) , _gs ω) ; (α _u.⨂ ω)] ;\n  (\"Statevector\" ≡ _u.kind_of α) ∧ (\"Statevector\" ≡ _u.kind_of ω) ? _qi.Statevector α _u.⨂ ω ;\n  (\"DensityMatrix\" ≡ _u.kind_of α) ∧ (\"DensityMatrix\" ≡ _u.kind_of ω) ? _qi.DensityMatrix α _u.⨂ ω ;\n  (\"QuantumChannel\" ≡ _u.kind_of α) ∧ (\"QuantumChannel\" ≡ _u.kind_of ω) ? α.tensor ω ;\n  α _u.⨂ ω\n}\ntensor ← ⨂",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "circuits.html#circuit-convert_to_qasm-polymorphic",
+    "href": "circuits.html#circuit-convert_to_qasm-polymorphic",
+    "title": "circuits",
+    "section": "Circuit, convert_to_qasm, & Polymorphic ·",
+    "text": "Circuit, convert_to_qasm, & Polymorphic ·\n\\[|\\psi_{\\text{out}}\\rangle = U_{L-1} \\cdots U_1 U_0 |\\psi_{\\text{in}}\\rangle\\]\nCircuit renders its native SVG diagram by default via •mime, exposes .matrix 0 and .to_qasm 0 on demand, and executes directly via c · state without .apply.\n\n%%bpl\n#| export_bpl: true\n_circ_enc ← {{α.encodes ω}/ (⌽α) , ⊂ℂ _u.unwrap ω}\n_circ_dec ← {{α.decodes ω}/ α , ⊂ℂ _u.unwrap ω}\n_circ_mat ← {∨/ {\"Measure\" ≡ _u.kind_of ω}¨ ω ? \"Cannot form unitary matrix for a circuit with Measure.\" •signal \"UNSUPPORTED\" ; (1=≢ω) ? (0⊃ω).m ; {α _u.· ω}/ ⌽ω}\n\n_qasm_gate ← {\n  [g off nq] ← ω ◇ nm ← [\"name\" \"\"] _u.get_or g\n  nm≡\"I\" ? •json \"[]\" ;\n  nm≡\"Measure\" ? {q ← _u.qstr ω ◇ \"measure q[\",q,\"] -&gt; c[\",q,\"];\"}¨ ιnq ;\n  ,⊂(g.to_qasm off + ιg.num_qubits)\n}\n_qasm_step ← {\n  [step nq] ← ω ◇ k ← _u.kind_of step\n  k≢\"Concat\" ? _qasm_gate [step 0ₓ nq] ;\n  gs ← step.gates ◇ offs ← ¯1↓0ₓ,+\\ ({ω.num_qubits}¨ gs)\n  _u.flat_one gs {_qasm_gate [α ω nq]}¨ offs\n}\n\nconvert_to_qasm ← {\n  gs ← ω.gates ◇ nq ← ω.num_qubits ◇ qs ← _u.qstr nq\n  has_m ← ∨/ {\"Measure\" ≡ [\"name\" \"\"] _u.get_or ω}¨ gs\n  hdr ← [\"OPENQASM 2.0;\" ; \"include \"\"qelib1.inc\"\";\" ; (\"qreg q[\",qs,\"];\")] , has_m {α ? ,⊂(\"creg c[\",qs,\"];\") ; •json \"[]\"} 0\n  _u.join_nl hdr , _u.flat_one {_qasm_step [ω nq]}¨ gs\n}\n\n_circ_conv ← {fw ← (0≡ω)⊃[ω \"qasm\"] ◇ fw≡\"qasm\" ? convert_to_qasm α ; (\"Invalid framework '\",fw,\"'. Only 'qasm' is supported.\") •signal \"DOMAIN\"}\n\nCircuit ← {\n  gs ← ω ◇ 0=≢gs ? \"Circuit must contain at least 1 gate.\" •signal \"LENGTH\" ;\n  c ← [\"kind\":\"Circuit\" ; \"name\":\"Circuit\" ; \"gates\":gs ; \"num_qubits\":(⌈/ {ω.num_qubits}¨ gs)]\n  _u.with_svg_repr _u.with_draw c _u.extend [[\"convert\":(c ↣ _circ_conv) ; \"to_qasm\":(c _u.on convert_to_qasm) ; \"matrix\":(gs _u.on _circ_mat)] ; gs ; ⍬ ; [\"encodes\":_circ_enc ; \"decodes\":_circ_dec ; \"apply\":_circ_enc]]\n}\n\n_has_meas ← {k ← _u.kind_of ω ◇ k≡\"Measure\" ? $t ; k≡\"Circuit\" ? ∨/ {\"Measure\" ≡ _u.kind_of ω}¨ ω.gates ; $f}\n_eval_dot ← {\n  k ← _u.kind_of α\n  k≡\"Circuit\" ? α.encodes ω ;\n  k≡\"QuantumChannel\" ? α.apply ω ;\n  k≡\"Measure\" ? α.encodes ω ;\n  α _u.· ω\n}\n· ← {\n  r ← α _eval_dot ω\n  ~(((\"Statevector\" ≡ _u.kind_of ω) ∧ (~_has_meas α) ∧ (~_u.is_rec r) ∧ (1=≢ρr))) ? r ;\n  (1 ≈ ℓ r) ? _qi.Statevector r ; r\n}",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "circuits.html#entangling-state-circuits-bellstates-ghzstates-wstatecircuit",
+    "href": "circuits.html#entangling-state-circuits-bellstates-ghzstates-wstatecircuit",
+    "title": "circuits",
+    "section": "Entangling State Circuits (BellStates, GHZStates, WStateCircuit)",
+    "text": "Entangling State Circuits (BellStates, GHZStates, WStateCircuit)\n\n%%bpl\n#| export_bpl: true\n_bell_op ← {Circuit [(_gq.H ⨂ _gq.I) _gq.CX]}\n_bell_om ← {Circuit [(_gq.H ⨂ _gq.I) _gq.CX (_gq.Z ⨂ _gq.I)]}\n_bell_pp ← {Circuit [(_gq.H ⨂ _gq.X) _gq.CX]}\n_bell_pm ← {Circuit [(_gq.H ⨂ _gq.X) (_gq.Z ⨂ _gq.I) _gq.CX]}\n_bell_circ ← {c ← ⌊ₓω ◇ ~(c ∊ 1 2 3 4ₓ) ? \"Bell state configuration must be 1..4.\" •signal \"DOMAIN\" ; ((≤c)⍚[_bell_op _bell_om _bell_pp _bell_pm]) 0}\nBellStates ← [\"circuit\":_bell_circ ; \"omega_plus\":_bell_op ; \"omega_minus\":_bell_om ; \"phi_plus\":_bell_pp ; \"phi_minus\":_bell_pm]\n\nGHZStates ← [\"circuit\":({n ← ⌊ₓω ◇ n≤2ₓ ? \"GHZ state requires at least 3 qubits.\" •signal \"DOMAIN\" ; Circuit (⊂⨂/ (⊂_gq.H) , (≤n)ρ⊂_gq.I) , {⨂/ (ωρ⊂_gq.I) , (⊂_gq.CX) , ((n-ω+2)ρ⊂_gq.I)}¨ ι≤n})]\nWStateCircuit ← [\"circuit\":({Circuit [((_gq.RY ⊽2○⁻÷√3) ⨂ _gq.I ⨂ _gq.I) ; (_gq.CH ⨂ _gq.I) ; (_gq.I ⨂ _gq.CX) ; (_gq.CX ⨂ _gq.I) ; (_gq.X ⨂ _gq.I ⨂ _gq.I)]})]\nWState ← WStateCircuit",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "circuits.html#quantum-algorithms-grover-deutsch-deutschjozsa",
+    "href": "circuits.html#quantum-algorithms-grover-deutsch-deutschjozsa",
+    "title": "circuits",
+    "section": "Quantum Algorithms (Grover, Deutsch, DeutschJozsa)",
+    "text": "Quantum Algorithms (Grover, Deutsch, DeutschJozsa)\n\n%%bpl\n#| export_bpl: true\n_h_layer ← {n ← ⌊ₓω ◇ n=1ₓ ? _gq.H ; ⨂/ nρ⊂_gq.H}\n_opt_meas ← {α ? ω , ⊂_gq.Measure ; ω}\n_eval_df ← {[g _] ← ω ◇ 3ₓ = •nc \"g\" ? g¨ 0 1ₓ ; g}\n\nGrover ← [\"circuit\":({[tgt nq nit meas] ← (4=≢ω)⊃[(ω,$t) ; ω] ◇ nq ← ⌊ₓnq ◇ nit ← ⌊ₓnit ◇ Circuit meas _opt_meas (⊂_h_layer nq) , _u.flat_one nitρ⊂[(_gq.PhaseOracle tgt) ; (_gq.GroverDiffusion nq)]})]\nDeutsch ← [\"circuit\":({has_m ← (2=≢ω) ∧ \"bool\"≡(•storage 1⊃ω).kind ◇ [f meas] ← has_m {α ? [0⊃ω ; 1⊃ω] ; [ω $t]} ω ◇ Circuit meas _opt_meas [(_gq.I ⨂ _gq.X) ; (_gq.H ⨂ _gq.H) ; (_gq.DeutschOracle _eval_df [f ; 0]) ; (_gq.H ⨂ _gq.I)]})]\nDeutschJozsa ← [\"circuit\":({[f nb meas] ← (3=≢ω)⊃[(ω,$t) ; ω] ◇ nb ← ⌊ₓnb ◇ hl ← _h_layer nb ◇ init_x ← (nb=1ₓ) {α ? _gq.X ; ⨂/ ((≤nb)ρ⊂_gq.I) , ⊂_gq.X} 0 ◇ Circuit meas _opt_meas [init_x ; hl ; (_gq.DeutschJozsaOracle [f nb]) ; hl]})]",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "circuits.html#tests",
+    "href": "circuits.html#tests",
+    "title": "circuits",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_lay ← _gq.H ⨂ _gq.I\n_assert (\"Concat\" ≡ _lay.kind) ∧ (_lay.num_qubits = 2ₓ) ∧ (2 = ≢_lay.gates)\n_assert (3 = ≢(_gq.H ⨂ _gq.I ⨂ _gq.X).gates) ∧ (3 = ≢(⨂/ 3ρ⊂_gq.H).gates)\n_assert ((_qi.ZeroState 1) ⨂ (_qi.OneState 1)) ≈ 0 1 0 0\n_assert (\"Statevector\" ≡ (_gq.H · _qi.ZeroState 1).kind) ∧ ((_gq.H · _qi.ZeroState 1) ≈ _qi.PlusState)\n\n_c ← Circuit [_lay _gq.CX]\n_assert (_c · _qi.ZeroState 2) ≈ (÷√2)×1 0 0 1\n_assert (_c.decodes _c · _qi.ZeroState 2) ≈ 1 0 0 0\n_assert (_c.matrix 0) ≈ _gq.CX · (_gq.H ⨂ _gq.I)\n_assert \"image/svg+xml\" _u.has_key (•mime _c)\n_assert (_c.convert \"qasm\") ≡ _u.join_nl [\"OPENQASM 2.0;\" ; \"include \"\"qelib1.inc\"\";\" ; \"qreg q[2];\" ; \"h q[0];\" ; \"cx q[0], q[1];\"]\n_assert \"DOMAIN\" (_c.convert _raises) \"qiskit\"\n\n_b_1 ← BellStates.circuit 1 ◇ _assert (_b_1 · _qi.ZeroState 2) ≈ (÷√2)×1 0 0 1\n_b_2 ← BellStates.circuit 2 ◇ _assert (_b_2 · _qi.ZeroState 2) ≈ (÷√2)×1 0 0 ¯1\n_b_3 ← BellStates.circuit 3 ◇ _assert (_b_3 · _qi.ZeroState 2) ≈ (÷√2)×0 1 1 0\n_b_4 ← BellStates.circuit 4 ◇ _assert (_b_4 · _qi.ZeroState 2) ≈ (÷√2)×0 1 ¯1 0\n_ghz ← GHZStates.circuit 3 ◇ _assert (_ghz · _qi.ZeroState 3) ≈ (÷√2)×1 0 0 0 0 0 0 1\n_wc ← WStateCircuit.circuit 0 ◇ _assert (_wc · _qi.ZeroState 3) ≈ (÷√3)×0 1 1 0 1 0 0 0\n\n_g ← Grover.circuit [0 0 0 0 1 0 0 0 ; 3 ; 1 ; $t] ◇ _assert (4⊃(_g · _qi.ZeroState 3)) &gt; 0.75\n_d_c ← Deutsch.circuit [0 0 ; $t] ◇ _assert (+/ 2↑(_d_c · _qi.ZeroState 2)) ≈ 1.0\n_d_b ← Deutsch.circuit [0 1 ; $t] ◇ _assert (+/ 2↓(_d_b · _qi.ZeroState 2)) ≈ 1.0\n_d_f ← Deutsch.circuit [{ω} ; $t] ◇ _assert (+/ 2↓(_d_f · _qi.ZeroState 2)) ≈ 1.0\n_dj_c ← DeutschJozsa.circuit [0 0 0 0 ; 2 ; $t] ◇ _assert (1⊃(_dj_c · _qi.ZeroState 2)) ≈ 1.0\n_dj_b ← DeutschJozsa.circuit [0 1 1 0 ; 2 ; $t] ◇ _assert (1⊃(_dj_b · _qi.ZeroState 2)) ≈ 0.0\n_ ← {_assert 0 &lt; ≢ •xml⁻ ω.draw 0}¨ [_lay _c _b_1 _ghz _wc _g _d_f _dj_b]\n\n\"circuits tests passed\"",
+    "crumbs": [
+      "circuits"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html",
+    "href": "quantum_info.html",
+    "title": "quantum_info",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_c ← •load \"../skq_bpl/constants.bpl\"\n_u ← •load \"../skq_bpl/utils.bpl\"\n_b ← •load \"../skq_bpl/base.bpl\"\n_gq ← •load \"../skq_bpl/gates_qubit.bpl\"\n[†: ·: ℂ: ℝ: ℙ: ℓ: 𝕀: 𝔻: τ: ⨂: ≈:] ← _u",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#densitymatrix-from_probabilities",
+    "href": "quantum_info.html#densitymatrix-from_probabilities",
+    "title": "quantum_info",
+    "section": "DensityMatrix & from_probabilities",
+    "text": "DensityMatrix & from_probabilities\n\\[\\rho = \\rho^\\dagger \\succeq 0, \\quad \\operatorname{Tr}(\\rho) = 1, \\quad S(\\rho) = -\\sum_i \\lambda_i \\ln \\lambda_i, \\quad T(\\rho, \\sigma) = \\frac{1}{2}\\|\\rho - \\sigma\\|_1\\]\n\n%%bpl\n#| export_bpl: true\n_dm_pure ← {1 ≈ τ ω · ω}\n_dm_tr_norm ← {+/(\"svd\" •decompose ω).s}\n_dm_bloch ← {2≠≢ω ? \"Bloch vector is only implemented for single-qubit states.\" •signal \"UNSUPPORTED\" ; (⊂ω) {ℝ τ α · ω}¨ [_gq.X _gq.Y _gq.Z]}\n_dm_entropy ← {ev ← ℝ _u.eigvals_m ω ◇ nz ← (ev &gt; 1e¯15) # ev ◇ 0=≢nz ? 0.0 ; -+/ nz × ⊛nz}\n\n_DM_Z ← [\n  \"is_positive_semidefinite\":_u.is_psd_m ; \"is_pure\":_dm_pure ; \"is_mixed\":(~∘_dm_pure) ;\n  \"trace_equal_to_one\":({1 ≈ τ ω}) ; \"probabilities\":({ℝ 0 0⍉ω}) ;\n  \"is_multi_qubit\":({1 &lt; _u.log_2 ≢ω}) ; \"trace_norm\":_dm_tr_norm ;\n  \"bloch_vector\":_dm_bloch ; \"entropy\":_dm_entropy\n]\n_DM_O ← [\n  \"distance\":({⊽⁻ _dm_tr_norm α - _u.unwrap ω}) ;\n  \"kron\":({DensityMatrix α ⨂ _u.unwrap ω}) ;\n  \"internal_energy\":({ℝ τ α · _u.unwrap ω})\n]\n\nDensityMatrix ← {\n  ho ← _b.HermitianOperator ω ◇ m ← ho.m\n  ~(_u.is_psd_m m) ? \"Density matrix must be positive semidefinite.\" •signal \"DOMAIN\" ;\n  ~(1 ≈ τ m) ? \"Density matrix must have trace equal to one.\" •signal \"DOMAIN\" ;\n  ho _u.extend [[\"kind\":\"DensityMatrix\" ; \"num_qubits\":(_u.log_2 ≢m)] ; m ; _DM_Z ; _DM_O]\n}\n\nfrom_probabilities ← {\n  p ← 1.0×_u.unwrap ω\n  1≠≢ρp ? \"Probabilities must be a 1D array.\" •signal \"RANK\" ;\n  ~(∧/ p ≥ ¯1e¯12) ? \"Probabilities must be non-negative.\" •signal \"DOMAIN\" ;\n  ~(1 ≈ +/p) ? \"Probabilities must sum to one.\" •signal \"DOMAIN\" ;\n  DensityMatrix 𝔻 p\n}",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#gibbsstate",
+    "href": "quantum_info.html#gibbsstate",
+    "title": "quantum_info",
+    "section": "GibbsState",
+    "text": "GibbsState\n\\[\\rho_\\beta = \\frac{e^{-\\beta H}}{Z}, \\qquad F = -k_B T \\ln Z, \\qquad C_V = k_B \\beta^2 \\left(\\langle H^2 \\rangle - \\langle H \\rangle^2\\right)\\]\n\n%%bpl\n#| export_bpl: true\n_GIBBS_Z ← [\n  \"free_energy\":({ω.(e_min - _c.k_B × temperature × ⊛z_shift)}) ;\n  \"heat_capacity\":({ω.(_c.k_B × beta² × (ℝ τ m · hamiltonian · hamiltonian) - (ℝ τ m · hamiltonian)²)})\n]\n\nGibbsState ← {\n  [ham temp] ← ω ◇ temp ← 1.0×temp ◇ temp ≤ 0 ? \"Temperature must be positive.\" •signal \"DOMAIN\" ;\n  h ← ℂ _u.unwrap ham ◇ e ← \"eigen\" •decompose h ◇ vals ← ℝ e.values ◇ e_min ← ⌊/vals\n  β ← ÷ _c.k_B × temp ◇ w ← *-(β × vals - e_min) ◇ z_shift ← +/w ◇ e.values ← w ÷ z_shift\n  dm ← DensityMatrix \"eigen\" •decompose⁻ e ◇ z_part ← z_shift × *-(β × e_min)\n  st ← [\"m\":dm.m ; \"hamiltonian\":h ; \"temperature\":temp ; \"beta\":β ; \"e_min\":e_min ; \"z_shift\":z_shift ; \"partition_function\":z_part]\n  dm _u.extend [[\"kind\":\"GibbsState\" ; \"hamiltonian\":h ; \"temperature\":temp ; \"beta\":β ; \"partition_function\":z_part] ; st ; _GIBBS_Z ; ⍬]\n}",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#statevector-presets",
+    "href": "quantum_info.html#statevector-presets",
+    "title": "quantum_info",
+    "section": "Statevector & Presets",
+    "text": "Statevector & Presets\n\\[|\\psi\\rangle \\in \\mathbb{C}^{2^n}, \\quad \\|\\psi\\|_2 = 1, \\qquad |0\\rangle, |1\\rangle, |\\pm\\rangle, |\\Phi^\\pm\\rangle, |\\Psi^\\pm\\rangle, |\\text{GHZ}_n\\rangle, |W_n\\rangle\\]\n\n%%bpl\n#| export_bpl: true\n_sv_dm ← {DensityMatrix ω ×⊗ +ω}\n_sv_end ← {nq ← _u.log_2 ≢ω ◇ nq=1 ? Statevector ω ; Statevector (⊂_u.endian_perm nq)⌷ω}\n_sv_schmidt ← {n ← ≢ω ◇ da ← 2*⌊(_u.log_2 n)÷2 ◇ s ← \"svd\" •decompose (da,n÷da)ρω ◇ [s.s ; s.u ; s.v]}\n_sv_meas_idx ← {_u.is_rec ω ? ω _u.measure_state α ; _u.measure_state α}\n_sv_meas_bits ← {idx ← α _sv_meas_idx ω ◇ \"01\"⌷⍨⊂((_u.log_2 ≢α)ρ2)⊤idx}\n_sv_exp ← {\n  op ← ℂ _u.unwrap ω ◇ 2≠≢ρop ? \"The operator must be a 2D matrix.\" •signal \"RANK\" ;\n  ~(_u.is_hermitian_m op) ? \"The operator must be Hermitian.\" •signal \"DOMAIN\" ;\n  ℝ (+α) · op · α\n}\n\n_SV_Z ← [\n  \"is_1d\":((1=≢)∘ρ) ; \"is_normalized\":({1 ≈ ℓ ω}) ;\n  \"is_power_of_two_len\":({(2≤≢ω) ∧ _u.is_pow_2 ≢ω}) ; \"is_multi_qubit\":({1 &lt; _u.log_2 ≢ω}) ;\n  \"magnitude\":ℓ ; \"density_matrix\":_sv_dm ; \"probabilities\":ℙ ;\n  \"convert_endianness\":_sv_end ; \"reverse\":({Statevector ⌽ω}) ;\n  \"bloch_vector\":({d ← _sv_dm ω ◇ d.bloch_vector 0}) ; \"conjugate_transpose\":+ ;\n  \"orthonormal_basis\":({((≢ω),1)ρ ω ÷ ℓ ω}) ; \"schmidt_decomposition\":_sv_schmidt\n]\n_SV_O ← [\n  \"measure_index\":_sv_meas_idx ; \"measure_bitstring\":_sv_meas_bits ;\n  \"is_indistinguishable\":({b ← ℂ _u.unwrap ω ◇ (α ×⊗ +α) ≈ b ×⊗ +b}) ;\n  \"expectation\":_sv_exp\n]\n\nStatevector ← {\n  s ← ℂ _u.unwrap ω\n  1≠≢ρs ? \"State vector must be 1D.\" •signal \"RANK\" ;\n  ~((2≤≢s) ∧ _u.is_pow_2 ≢s) ? \"State vector length must be a power of 2 (&gt;= 2).\" •signal \"LENGTH\" ;\n  ~(1 ≈ ℓ s) ? \"State vector must be normalized.\" •signal \"DOMAIN\" ;\n  [\"m\":s ; \"kind\":\"Statevector\" ; \"shape\":(ρs) ; \"num_qubits\":(_u.log_2 ≢s)] _u.extend [⍬ ; s ; _SV_Z ; _SV_O]\n}\n\nZeroState ← {Statevector (2*⌊ₓω)↑1.0}\nOneState ← {Statevector (-2*⌊ₓω)↑1.0}\n[PlusState MinusState PhiPlusState PhiMinusState PsiPlusState PsiMinusState] ← Statevector¨ (÷√2)×¨ [1 1 ; 1 ¯1 ; 1 0 0 1 ; 1 0 0 ¯1 ; 0 1 1 0 ; 0 1 ¯1 0]\nGHZState ← {n ← ⌊ₓω ◇ n&lt;3ₓ ? \"GHZ state requires at least 3 qubits.\" •signal \"DOMAIN\" ; d ← 2*n ◇ Statevector (÷√2)×(d↑1.0)+(-d)↑1.0}\nWState ← {n ← ⌊ₓω ◇ n&lt;3ₓ ? \"W state requires at least 3 qubits.\" •signal \"DOMAIN\" ; s ← (2*n)ρ0.0 ◇ ((⊂2*ιn)⌷s) ← ÷√n ◇ Statevector s}",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#hamiltonian-isinghamiltonian-heisenberghamiltonian",
+    "href": "quantum_info.html#hamiltonian-isinghamiltonian-heisenberghamiltonian",
+    "title": "quantum_info",
+    "section": "Hamiltonian, IsingHamiltonian, & HeisenbergHamiltonian",
+    "text": "Hamiltonian, IsingHamiltonian, & HeisenbergHamiltonian\n\\[U(t) = e^{-iHt/\\hbar}, \\qquad H_{\\text{Ising}} = -J\\sum Z_i Z_{i+1} - h\\sum X_i, \\qquad H_{\\text{Heis}} = J\\sum \\vec{\\sigma}_i \\cdot \\vec{\\sigma}_{i+1}\\]\n\n%%bpl\n#| export_bpl: true\n_ham_evolve ← {e ← \"eigen\" •decompose α.m ◇ e.values ← ○ (-(1.0×ω) ÷ α.hbar) × ℝ e.values ◇ \"eigen\" •decompose⁻ e}\n_ham_noise ← {[s op] ← ω ◇ op_m ← ℂ _u.unwrap op ◇ op_m ≢⍥ρ α.m ? \"Noise operator must have the same dimensions as the Hamiltonian.\" •signal \"LENGTH\" ; Hamiltonian [(α.m + s × op_m) ; α.hbar]}\n\n_HAM_Z ← [\n  \"is_multi_qubit\":({1 &lt; _u.log_2 ≢ω.m}) ;\n  \"ground_state_energy\":({↑ℝ _u.eigvals_m ω.m}) ;\n  \"ground_state\":({0⌷⍉_u.eigvecs_m ω.m}) ;\n  \"convert_endianness\":({p ← _u.endian_perm _u.log_2 ≢ω.m ◇ Hamiltonian [([p p]⌷ω.m) ; ω.hbar]})\n]\n_HAM_O ← [\"time_evolution_operator\":_ham_evolve ; \"add_noise\":_ham_noise]\n\nHamiltonian ← {\n  has_hb ← (1=≢ρω) ∧ (2=≢ω) ∧ ~_u.is_rec ω\n  [arr hb] ← has_hb {α ? [0⊃ω ; 1.0×1⊃ω] ; [ω ; 1.0]} ω\n  hb ≤ 0 ? \"The reduced Planck constant must be greater than zero.\" •signal \"DOMAIN\" ;\n  ho ← _b.HermitianOperator arr ◇ m ← ho.m\n  ho _u.extend [[\"kind\":\"Hamiltonian\" ; \"hbar\":hb ; \"num_qubits\":(_u.log_2 ≢m)] ; [\"m\":m ; \"hbar\":hb] ; _HAM_Z ; _HAM_O]\n}\n\n_embed_op ← {[op pos nq] ← ω ◇ k ← _u.log_2 ≢op ◇ (𝕀 2*pos) ⨂ (ℂ op) ⨂ 𝕀 2*(nq - pos + k)}\n_sum_embed ← {[op nq] ← ω ◇ k ← _u.log_2 ≢op ◇ nq&lt;k ? ((2*nq),(2*nq))ρ0j0 ; +/ {_embed_op [op ; ω ; nq]}¨ ι(≥nq - k)}\n\nIsingHamiltonian ← {[nq J h hb] ← (4=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [((-J × _sum_embed [(_gq.Z ⨂ _gq.Z) ; nq]) - h × _sum_embed [_gq.X ; nq]) ; hb]}\nHeisenbergHamiltonian ← {[nq J hb] ← (3=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [(J × _sum_embed [(+/ {ω ⨂ ω}¨ [_gq.X _gq.Y _gq.Z]) ; nq]) ; hb]}",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#hadamardmatrix-generate_hadamard_matrix",
+    "href": "quantum_info.html#hadamardmatrix-generate_hadamard_matrix",
+    "title": "quantum_info",
+    "section": "HadamardMatrix & generate_hadamard_matrix",
+    "text": "HadamardMatrix & generate_hadamard_matrix\n\\[H \\in \\{-1, +1\\}^{n \\times n}, \\qquad H H^\\top = n I_n, \\qquad H_{2^k} = H_2^{\\otimes k}\\]\n\n%%bpl\n#| export_bpl: true\n_perms ← {n ← ⌊ₓω ◇ n≤1ₓ ? 1 1ρ0ₓ ; p ← ∇ ≤n ◇ {r ← ⌊ω÷n ◇ c ← n|ω ◇ (c↑r⌷p), (≤n), c↓r⌷p}¨ ι(n×≢p)}\n_norm_had ← {m ← ω × 0⌷⍉ω ◇ m ×¹ 0⌷m}\n_had_equiv ← {a ← ℝ α ◇ b ← ℝ _u.unwrap ω ◇ a ≢⍥ρ b ? $f ; ps ← _perms ≢a ◇ na ← _norm_had a ◇ nb ← _norm_had b ◇ ∨/ , ({r←ω ◇ ∨/ {c←ω ◇ nb ≈ _norm_had [r c]⌷na}¨ ps}¨ ps)}\n_had_p_flips ← {m ← ℝ ω ◇ n ← ≢m ◇ ps ← _perms n ◇ ss ← ¯1+⊽(nρ2)⊤ι2*n ◇ ∊ ({r←ω ◇ ∊ ({c←ω ◇ pm←[r c]⌷m ◇ ({s←ω ◇ s × pm ×¹ s}⍤1 ss)}¨ ps)}¨ ps)}\n\n_HAD_Z ← [\n  \"is_binary\":({∧/, (ℝ ω) ∊ ¯1 1}) ; \"is_orthogonal\":({n ← ≢ω ◇ (ω · ⍉ω) ≈ n × 𝕀 n}) ;\n  \"is_hadamard_order\":({n ← ≢ω ◇ (n=1) ∨ (n=2) ∨ 0=4|n}) ; \"determinant\":({-.× ℝ ω}) ;\n  \"spectral_norm\":({↑(\"svd\" •decompose ℝ ω).s}) ; \"permutations_and_sign_flips\":_had_p_flips\n]\n\nHadamardMatrix ← {\n  op ← _b.Operator ω ◇ m ← ⌊0.5 + ℝ op.m ◇ n ← ≢m\n  ~(∧/, m ∊ ¯1 1) ? \"Hadamard matrix must have entries of +1 or -1.\" •signal \"DOMAIN\" ;\n  ~((m · ⍉m) ≈ n × 𝕀 n) ? \"Hadamard matrix must have orthogonal rows and columns.\" •signal \"DOMAIN\" ;\n  ~((n=1) ∨ (n=2) ∨ 0=4|n) ? \"The order of a Hadamard matrix must be 1, 2, or a multiple of 4.\" •signal \"DOMAIN\" ;\n  op _u.extend [[\"m\":m ; \"kind\":\"HadamardMatrix\"] ; m ; _HAD_Z ; [\"equivalence\":_had_equiv]]\n}\ngenerate_hadamard_matrix ← {n ← ⌊ₓω ◇ ~(n≥1ₓ) ∨ ((n&gt;1ₓ) ∧ ~(_u.is_pow_2 n)) ? \"Order must be a power of 2.\" •signal \"DOMAIN\" ; n=1ₓ ? HadamardMatrix 1 1ρ1 ; HadamardMatrix ⨂/ (_u.log_2 n)ρ⊂[1 1 ◇ 1 ¯1]}",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "quantum_info.html#tests",
+    "href": "quantum_info.html#tests",
+    "title": "quantum_info",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_assert ((ZeroState 1).m ≈ 1 0) ∧ ((OneState 1).m ≈ 0 1)\n_assert ((PlusState.magnitude 0) ≈ 1.0) ∧ ((PlusState.bloch_vector 0) ≈ 1 0 0) ∧ (PlusState.is_indistinguishable 0j1×PlusState.m)\n_assert ((PlusState.expectation _gq.X) ≈ 1.0) ∧ ((PlusState.expectation _gq.Z) ≈ 0.0)\n_assert ((PhiPlusState.schmidt_decomposition 0)₀ ≈ (÷√2)×1 1) ∧ ((GHZState 3).m ≈ (÷√2)×1 0 0 0 0 0 0 1) ∧ ((WState 3).m ≈ (÷√3)×0 1 1 0 1 0 0 0)\n_rng ← •rand 7 ◇ _assert (⊂PhiPlusState.measure_bitstring _rng) ∊ [\"00\" \"11\"]\n\n_dm_p ← PlusState.density_matrix 0 ◇ _dm_m ← from_probabilities 0.5 0.5\n_assert (_dm_p.is_pure 0) ∧ ~(_dm_p.is_mixed 0) ∧ ((_dm_p.entropy 0) ≈ 0.0)\n_assert (_dm_m.is_mixed 0) ∧ ((_dm_m.entropy 0) ≈ ⊛2) ∧ ((_dm_p.distance _dm_m) ≈ 0.5)\n_g ← GibbsState [_gq.Z.m ; 1e23] ◇ _assert (_g.is_positive_semidefinite 0) ∧ (_g.trace_equal_to_one 0) ∧ ((_g.heat_capacity 0) ≥ 0)\n_g_c ← GibbsState [_gq.Z.m ; 1.0] ◇ _assert (_g_c.probabilities 0) ≈ 0 1\n\n_h_z ← Hamiltonian _gq.Z.m ◇ _assert ((_h_z.ground_state_energy 0) ≈ ¯1.0) ∧ ((_h_z.time_evolution_operator π1) ≈ [¯1 0 ◇ 0 ¯1])\n_h_i ← IsingHamiltonian [2 1.0 0.5] ◇ _assert (_h_i.is_hermitian 0) ∧ (2ₓ = _h_i.num_qubits)\n_h_h ← HeisenbergHamiltonian [2 1.0] ◇ _assert (_h_h.ground_state_energy 0) ≈ ¯3.0\n\n_H_1 ← generate_hadamard_matrix 1 ◇ _H_4 ← generate_hadamard_matrix 4\n_assert (_H_1.is_orthogonal 0) ∧ (_H_4.is_orthogonal 0) ∧ ((_H_4.spectral_norm 0) ≈ 2.0) ∧ (_H_4.equivalence ¯1×_H_4.m)\n_assert \"DOMAIN\" (generate_hadamard_matrix _raises) 3\n\n\"quantum_info tests passed\"",
+    "crumbs": [
+      "quantum_info"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "skq-bpl",
+    "section": "",
+    "text": "skq-bpl implements quantum operators, single- and multi-qubit gates, statevectors, density matrices, Gibbs thermal states, Hamiltonians, Hadamard matrices, quantum channels (Choi / Kraus / Stinespring), circuits, quantum algorithms, OpenQASM 2.0 conversion, and native •plot / •svg visualizations in BasedPL.",
+    "crumbs": [
+      "skq-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#installation",
+    "href": "index.html#installation",
+    "title": "skq-bpl",
+    "section": "Installation",
+    "text": "Installation\npip install git+https://github.com/CarloLepelaars/skq-bpl.git",
+    "crumbs": [
+      "skq-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#usage",
+    "href": "index.html#usage",
+    "title": "skq-bpl",
+    "section": "Usage",
+    "text": "Usage\nIn SolveIt or Jupyter, load the extension once (registers %%bpl and binds skq):\n%load_ext skq_bpl\nOr load skq_bpl.bpl directly in the bpl CLI / BPL kernel:\nskq ← •load \"path/to/skq_bpl.bpl\"\n\nBell State & OpenQASM\nGates, states, and operators display their matrix/vector directly via •mime, Circuit displays its native SVG diagram directly, ⨂ tensors gates into parallel layers, and · executes gates, circuits, or channels on states:\n%%bpl\n[H: I: CX: ZeroState: Circuit: ⨂: ·: ℙ:] ← skq\nH                                     ⍝ displays 2x2 matrix directly (no .m)\nbell ← Circuit [(H ⨂ I) CX]\nbell                                  ⍝ renders native SVG circuit diagram directly\npsi ← bell · ZeroState 2              ⍝ Statevector: 0.7071067812 0 0 0.7071067812\nℙ psi                                 ⍝ 0.5 0 0 0.5\nbell.to_qasm 0                        ⍝ OpenQASM 2.0 string\n\n\nGrover’s Search\n%%bpl\n[Grover: ZeroState: ·:] ← skq\ng ← Grover.circuit [0 0 0 0 1 0 0 0 ; 3 ; 1 ; $t]\ng · ZeroState 3                       ⍝ |100&gt; amplified to probability 0.78125\n\n\nHamiltonians & Time Evolution\n%%bpl\nH_is ← skq.IsingHamiltonian [2 1.0 0.5]\nH_is.ground_state_energy 0\nU ← H_is.time_evolution_operator 1π2\n\n\nQuantum Channels\n%%bpl\n[AmplitudeDampingChannel: DensityMatrix: ·:] ← skq\nad ← AmplitudeDampingChannel 0.3\nrho ← DensityMatrix [0 0 ◇ 0 1]\nad · rho                              ⍝ DensityMatrix: [0.3 0 ◇ 0 0.7]\nad_stine ← (ad.to_choi 0).to_stinespring 0\nad_stine · rho                        ⍝ [0.3 0 ◇ 0 0.7]",
+    "crumbs": [
+      "skq-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#modules",
+    "href": "index.html#modules",
+    "title": "skq-bpl",
+    "section": "Modules",
+    "text": "Modules\n\n\n\n\n\n\n\nModule\nContents\n\n\n\n\nconstants\nCODATA physical constants (\\(h, \\hbar, k_B, c, e, \\mu_0, \\varepsilon_0\\))\n\n\nutils\nUnicode math symbols (†, ·, ⨂, ≈, 𝕀, 𝔻, τ, ‖, ℂ, ℝ, ℑ, ∠, ℙ, ℓ), •mime display, record binding, QASM formatting, measurement, matrix_heatmap, bloch, draw_circuit\n\n\nbase\nOperator, HermitianOperator\n\n\ngates_base\nBaseGate, GlobalPhase, phase presets\n\n\ngates_qubit\nQubitGate, CustomQubitGate, single- & multi-qubit gates, oracles, QFT, from_qasm\n\n\nquantum_info\nStatevector + presets, DensityMatrix, GibbsState, Hamiltonian, IsingHamiltonian, HeisenbergHamiltonian, HadamardMatrix\n\n\nchannels\nSuperOperator, QuantumChannel, standard noise channels\n\n\ncircuits\nConcat, polymorphic ⨂ (tensor) & ·, Circuit, convert_to_qasm, BellStates, GHZStates, WStateCircuit, Grover, Deutsch, DeutschJozsa",
+    "crumbs": [
+      "skq-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#example-notebooks",
+    "href": "index.html#example-notebooks",
+    "title": "skq-bpl",
+    "section": "Example Notebooks",
+    "text": "Example Notebooks\nSee ex_nbs/ for executed examples (bell_state.ipynb and single_qubit_interference.ipynb).",
+    "crumbs": [
+      "skq-bpl"
+    ]
+  },
+  {
+    "objectID": "channels.html",
+    "href": "channels.html",
+    "title": "channels",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_u ← •load \"../skq_bpl/utils.bpl\"\n_gq ← •load \"../skq_bpl/gates_qubit.bpl\"\n_qi ← •load \"../skq_bpl/quantum_info.bpl\"\n[†: ·: ℂ: ℝ: 𝕀: τ: ⨂: ≈:] ← _u",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "channels.html#superoperator",
+    "href": "channels.html#superoperator",
+    "title": "channels",
+    "section": "SuperOperator",
+    "text": "SuperOperator\n\n%%bpl\n#| export_bpl: true\n_SO_Z ← [\"is_square\":({(2≤≢ρω) ∧ (0⊃ρω)=1⊃ρω}) ; \"conjugate_transpose\":†]\n_SO_O ← [\"is_nd\":({(⌊ₓω)=≢ρα}) ; \"is_at_least_nxn\":({∧/ (¯2↑ρα) ≥ ⌊ₓω}) ; \"is_power_of_n_shape\":({n ← ⌊ₓω ◇ ∧/ n _u.is_pow_n¨ ¯2↑ρα})]\n\nSuperOperator ← {\n  m ← ℂ _u.unwrap ω ◇ r ← ≢ρm\n  ~((r=2) ∨ r=3) ? \"SuperOperator must be a 2D or 3D array.\" •signal \"RANK\" ;\n  ~(∧/ (¯2↑ρm) ≥ 1) ? \"SuperOperator must be at least 1x1.\" •signal \"DOMAIN\" ;\n  ~(∧/ _u.is_pow_2¨ ¯2↑ρm) ? \"SuperOperator Hilbert dimension must be a power of 2.\" •signal \"DOMAIN\" ;\n  [\"m\":m ; \"kind\":\"SuperOperator\" ; \"shape\":(ρm)] _u.extend [⍬ ; m ; _SO_Z ; _SO_O]\n}",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "channels.html#representation-conversions-choi-leftrightarrow-kraus-leftrightarrow-stinespring",
+    "href": "channels.html#representation-conversions-choi-leftrightarrow-kraus-leftrightarrow-stinespring",
+    "title": "channels",
+    "section": "Representation Conversions (Choi \\(\\leftrightarrow\\) Kraus \\(\\leftrightarrow\\) Stinespring)",
+    "text": "Representation Conversions (Choi \\(\\leftrightarrow\\) Kraus \\(\\leftrightarrow\\) Stinespring)\n\\[J = \\sum_{a=1}^r |K_a\\rangle\\!\\rangle\\langle\\!\\langle K_a|, \\qquad \\operatorname{Tr}_{\\text{out}}(J) = I_d, \\qquad V = \\begin{pmatrix} K_1 \\\\ \\vdots \\\\ K_r \\end{pmatrix}\\]\n\n%%bpl\n#| export_bpl: true\n_partial_tr_out ← {d ← ⌊ₓ√≢ω ◇ +⌿ 0 1 0 2⍉(d,d,d,d)ρω}\n_k_to_choi_m ← {[r d _] ← ρω ◇ +⌿ {ω ×⊗ +ω}⍤1 (r,d×d)ρω}\n_choi_to_k_m ← {d ← ⌊ₓ√≢ω ◇ e ← \"eigen\" •decompose ω ◇ v ← ℝ e.values ◇ k ← v &gt; 1e¯10 ◇ ⊃ (k#v) {(√α)×(d,d)ρω}¨ ↓k#⍉e.vectors}\n_k_to_stine_m ← {[r d _] ← ρω ◇ ((r×d),d)ρω}\n_stine_to_k_m ← {[rd d] ← ρω ◇ ((rd÷d),d,d)ρω}\n\n_rep_i ← {[\"kraus\" \"choi\" \"stinespring\"] ι ⊂ω}\n_to_k_m ← {((_rep_i ω.representation)⍚[⊢ _choi_to_k_m _stine_to_k_m]) ω.m}\n_to_choi_m ← {ω.representation≡\"choi\" ? ω.m ; _k_to_choi_m _to_k_m ω}\n_to_stine_m ← {ω.representation≡\"stinespring\" ? ω.m ; _k_to_stine_m _to_k_m ω}",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "channels.html#quantumchannel",
+    "href": "channels.html#quantumchannel",
+    "title": "channels",
+    "section": "QuantumChannel",
+    "text": "QuantumChannel\n\\[\\mathcal{E}(\\rho) = \\sum_a K_a \\rho K_a^\\dagger, \\qquad F(\\mathcal{E}_1, \\mathcal{E}_2) = \\left(\\operatorname{Tr}\\sqrt{\\sqrt{\\rho_1}\\rho_2\\sqrt{\\rho_1}}\\right)^2\\]\n\n%%bpl\n#| export_bpl: true\n_ch_tp ← {((_rep_i ω.representation)⍚[{(+⌿ {(† ω) · ω}⍤2 ω) ≈ 𝕀 1⊃ρω} ; {(_partial_tr_out ω) ≈ 𝕀 ⌊ₓ√≢ω} ; {((† ω) · ω) ≈ 𝕀 1⊃ρω}]) ω.m}\n_ch_iso ← {m ← ω.m ◇ (2=≢ρm) ∧ ((† m) · m) ≈ 𝕀 1⊃ρm}\n_ch_apply ← {rho ← ℂ _u.unwrap ω ◇ _qi.DensityMatrix +⌿ {ω · rho · † ω}⍤2 _to_k_m α}\n_req_ch ← {~(\"representation\" _u.has_key ω) ? \"Input must be a QuantumChannel.\" •signal \"DOMAIN\" ; ω}\n_ch_compose ← {_ ← _req_ch ω ◇ QuantumChannel [(⊃ , (⊂⍤2 _to_k_m α) ·⊗ ⊂⍤2 _to_k_m ω) ; \"kraus\"]}\n_ch_tensor ← {_ ← _req_ch ω ◇ QuantumChannel [(_k_to_choi_m ⊃ , (⊂⍤2 _to_k_m α) ⨂⊗ ⊂⍤2 _to_k_m ω) ; \"choi\"]}\n_ch_fid ← {_ ← _req_ch ω ◇ c_1 ← _to_choi_m α ◇ c_2 ← _to_choi_m ω ◇ s_1 ← _u.psd_sqrt c_1 ÷ τ c_1 ◇ 0⌈1⌊ (ℝ τ _u.psd_sqrt s_1 · (c_2 ÷ τ c_2) · s_1)²}\n\n_val_k ← {m ← ω.m ◇ 3≠≢ρm ? \"Kraus must be 3D.\" •signal \"RANK\" ; (1⊃ρm)≠2⊃ρm ? \"Kraus ops must be square.\" •signal \"LENGTH\" ; ~(_ch_tp ω) ? \"Kraus ops must satisfy sum(K†K)=I.\" •signal \"DOMAIN\" ; $t}\n_val_c ← {m ← ω.m ◇ 2≠≢ρm ? \"Choi must be 2D.\" •signal \"RANK\" ; ~(=/ρm) ? \"Choi must be square.\" •signal \"LENGTH\" ; ~(_u.is_psd_m m) ? \"Choi must be PSD.\" •signal \"DOMAIN\" ; ~(_ch_tp ω) ? \"Choi must be trace-preserving.\" •signal \"DOMAIN\" ; $t}\n_val_s ← {m ← ω.m ◇ 2≠≢ρm ? \"Stinespring must be 2D.\" •signal \"RANK\" ; ((0⊃ρm)&lt;1⊃ρm) ∨ 0≠(1⊃ρm)|0⊃ρm ? \"Invalid Stinespring shape.\" •signal \"LENGTH\" ; ~(_ch_iso ω) ? \"Stinespring must be an isometry.\" •signal \"DOMAIN\" ; $t}\n\n_CH_Z ← [\n  \"is_positive_semidefinite\":({(2=≢ρω.m) ∧ _u.is_psd_m ω.m}) ; \"is_trace_preserving\":_ch_tp ; \"is_isometry\":_ch_iso ;\n  \"to_choi\":({QuantumChannel [(_to_choi_m ω) \"choi\"]}) ; \"to_stinespring\":({QuantumChannel [(_to_stine_m ω) \"stinespring\"]}) ; \"to_kraus\":({QuantumChannel [(_to_k_m ω) \"kraus\"]})\n]\n_CH_O ← [\"apply\":_ch_apply ; \"compose\":_ch_compose ; \"tensor\":_ch_tensor ; \"fidelity\":_ch_fid]\n\nQuantumChannel ← {\n  has_r ← (1=≢ρω) ∧ (2=≢ω) ∧ (~_u.is_rec ω) ∧ \"character\"≡(•storage 1⊃ω).kind\n  [arr rep] ← has_r {α ? [0⊃ω ; 1⊃ω] ; [ω ; \"choi\"]} ω\n  i ← _rep_i rep ◇ i&gt;2ₓ ? (\"Invalid representation: \",rep) •signal \"DOMAIN\" ;\n  so ← SuperOperator arr ◇ st ← [\"m\":so.m ; \"representation\":rep] ◇ _ ← (i⍚[_val_k _val_c _val_s]) st\n  so _u.extend [[\"kind\":\"QuantumChannel\" ; \"representation\":rep] ; st ; _CH_Z ; _CH_O]\n}",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "channels.html#standard-quantum-noise-channels",
+    "href": "channels.html#standard-quantum-noise-channels",
+    "title": "channels",
+    "section": "Standard Quantum Noise Channels",
+    "text": "Standard Quantum Noise Channels\n\n%%bpl\n#| export_bpl: true\n_PAULIS ← [_gq.I.m _gq.X.m _gq.Y.m _gq.Z.m]\n_chk_p ← {p ← 1.0×ω ◇ (p&lt;0) ∨ p&gt;1 ? \"Probability must be in [0, 1].\" •signal \"DOMAIN\" ; p}\n\nQubitResetChannel ← QuantumChannel [(⊃[[1 0 ◇ 0 0] ; [0 1 ◇ 0 0]]) ; \"kraus\"]\nCompletelyDephasingChannel ← QuantumChannel [(⊃[[1 0 ◇ 0 0] ; [0 0 ◇ 0 1]]) ; \"kraus\"]\nDepolarizingChannel ← {p ← _chk_p ω ◇ (QuantumChannel [(⊃ (√[(1-p) ; (p÷3) ; (p÷3) ; (p÷3)]) ×¨ _PAULIS) ; \"kraus\"]) _u.merge_rec [\"p\":p]}\nPauliNoiseChannel ← {ps ← 1.0×ω ◇ tot ← +/ps ◇ (∨/ ps&lt;0) ∨ (∨/ ps&gt;1) ∨ tot&gt;1 ? \"Invalid Pauli probabilities.\" •signal \"DOMAIN\" ; [px py pz] ← ps ◇ (QuantumChannel [(⊃ (√(1-tot),ps) ×¨ _PAULIS) ; \"kraus\"]) _u.merge_rec [\"p_x\":px ; \"p_y\":py ; \"p_z\":pz]}\nAmplitudeDampingChannel ← {γ ← _chk_p ω ◇ (QuantumChannel [(⊃[[1 0 ◇ 0 (√1-γ)] ; [0 (√γ) ◇ 0 0]]) ; \"kraus\"]) _u.merge_rec [\"gamma\":γ]}\nPhaseFlipChannel ← {p ← _chk_p ω ◇ (QuantumChannel [(⊃ (√[(1-p) p]) ×¨ [_gq.I.m _gq.Z.m]) ; \"kraus\"]) _u.merge_rec [\"p\":p]}",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "channels.html#tests",
+    "href": "channels.html#tests",
+    "title": "channels",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}\n\n_rho_1 ← _qi.DensityMatrix [0 0 ◇ 0 1] ◇ _rho_p ← _qi.PlusState.density_matrix 0\n_ad ← AmplitudeDampingChannel 0.3 ◇ _ad_c ← _ad.to_choi 0 ◇ _ad_s ← _ad_c.to_stinespring 0 ◇ _ad_k ← _ad_s.to_kraus 0\n_assert (_ad_c.is_positive_semidefinite 0) ∧ (_ad_c.is_trace_preserving 0) ∧ (_ad_s.is_isometry 0)\n_ ← {_assert (ω.apply _rho_1).m ≈ [0.3 0 ◇ 0 0.7]}¨ [_ad _ad_c _ad_s _ad_k]\n\n_assert ((QubitResetChannel.apply _rho_1).m ≈ [1 0 ◇ 0 0]) ∧ ((CompletelyDephasingChannel.apply _rho_p).m ≈ [0.5 0 ◇ 0 0.5])\n_dep ← DepolarizingChannel 0.75 ◇ _pf ← PhaseFlipChannel 0.5 ◇ _pn ← PauliNoiseChannel [0.1 0.1 0.1]\n_assert ((_dep.apply _rho_1).m ≈ [0.5 0 ◇ 0 0.5]) ∧ ((_pf.apply _rho_p).m ≈ [0.5 0 ◇ 0 0.5]) ∧ (_pn.is_trace_preserving 0)\n_assert ((_ad.fidelity _ad) ≈ 1.0) ∧ ((_ad.fidelity _ad_c) ≈ 1.0)\n_comp ← _pf.compose _ad ◇ _tens ← _pf.tensor _ad\n_assert (_comp.is_trace_preserving 0) ∧ (_tens.is_trace_preserving 0) ∧ ((ρ_tens.m) ≡ 16 16ₓ) ∧ (\"DOMAIN\" (DepolarizingChannel _raises) 1.5)\n\n\"channels tests passed\"",
+    "crumbs": [
+      "channels"
+    ]
+  },
+  {
+    "objectID": "constants.html",
+    "href": "constants.html",
+    "title": "constants",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\nPLANCK_CONSTANT ← 6.62607015e¯34\nREDUCED_PLANCK_CONSTANT ← 1.054571817e¯34\nBOLTZMANN_CONSTANT ← 1.380649e¯23\nSPEED_OF_LIGHT ← 2.99792458e8\nELECTRON_CHARGE ← 1.602176634e¯19\nPERMEABILITY_OF_FREE_SPACE ← (π4)×1e¯7\nPERMITTIVITY_OF_FREE_SPACE ← 8.854187817e¯12\nℏ ← REDUCED_PLANCK_CONSTANT\nk_B ← BOLTZMANN_CONSTANT",
+    "crumbs": [
+      "constants"
+    ]
+  },
+  {
+    "objectID": "constants.html#tests",
+    "href": "constants.html#tests",
+    "title": "constants",
+    "section": "Tests",
+    "text": "Tests\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_assert (|(ℏ - PLANCK_CONSTANT ÷ π2)) &lt; 1e¯42\n_assert (|(SPEED_OF_LIGHT - ÷√(PERMEABILITY_OF_FREE_SPACE × PERMITTIVITY_OF_FREE_SPACE))) &lt; 1\n\"constants tests passed\"",
+    "crumbs": [
+      "constants"
+    ]
+  }
+]

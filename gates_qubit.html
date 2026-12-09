@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Single-qubit gates, multi-qubit controlled gates, oracles, Quantum Fourier Transform (QFT), native SVG circuit drawing (.draw 0), and OpenQASM 2.0 export/import.">
+
+<title>gates_qubit – skq-bpl</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-f803fa4e565d46961d2a1845e6c2e3f5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">skq-bpl</span>
+    </a>
+  </div>
+        <div class="quarto-navbar-tools tools-end">
+</div>
+          <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./gates_qubit.html">gates_qubit</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">skq-bpl</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./constants.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">constants</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utils.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">utils</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./base.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">base</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./gates_base.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">gates_base</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./gates_qubit.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">gates_qubit</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./quantum_info.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">quantum_info</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./channels.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">channels</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./circuits.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">circuits</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#controlled-unitary-builder-pauli-clifford-sets" id="toc-controlled-unitary-builder-pauli-clifford-sets" class="nav-link active" data-scroll-target="#controlled-unitary-builder-pauli-clifford-sets">Controlled-Unitary Builder &amp; Pauli / Clifford Sets</a></li>
+  <li><a href="#qubitgate-customqubitgate" id="toc-qubitgate-customqubitgate" class="nav-link" data-scroll-target="#qubitgate-customqubitgate"><code>QubitGate</code> &amp; <code>CustomQubitGate</code></a></li>
+  <li><a href="#gate-factory-openqasm-formatting" id="toc-gate-factory-openqasm-formatting" class="nav-link" data-scroll-target="#gate-factory-openqasm-formatting">Gate Factory &amp; OpenQASM Formatting</a></li>
+  <li><a href="#pauli-hadamard-gates" id="toc-pauli-hadamard-gates" class="nav-link" data-scroll-target="#pauli-hadamard-gates">Pauli &amp; Hadamard Gates</a></li>
+  <li><a href="#phase-rotation-gates" id="toc-phase-rotation-gates" class="nav-link" data-scroll-target="#phase-rotation-gates">Phase &amp; Rotation Gates</a></li>
+  <li><a href="#two--three-qubit-gates" id="toc-two--three-qubit-gates" class="nav-link" data-scroll-target="#two--three-qubit-gates">Two- &amp; Three-Qubit Gates</a></li>
+  <li><a href="#general-controlled-cross-resonance-gates" id="toc-general-controlled-cross-resonance-gates" class="nav-link" data-scroll-target="#general-controlled-cross-resonance-gates">General Controlled &amp; Cross-Resonance Gates</a></li>
+  <li><a href="#oracles-grover-diffusion-qft" id="toc-oracles-grover-diffusion-qft" class="nav-link" data-scroll-target="#oracles-grover-diffusion-qft">Oracles, Grover Diffusion, &amp; <code>QFT</code></a></li>
+  <li><a href="#openqasm-2.0-parser-from_qasm" id="toc-openqasm-2.0-parser-from_qasm" class="nav-link" data-scroll-target="#openqasm-2.0-parser-from_qasm">OpenQASM 2.0 Parser (<code>from_qasm</code>)</a></li>
+  <li><a href="#tests" id="toc-tests" class="nav-link" data-scroll-target="#tests">Tests</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="gates_qubit.html.md"><i class="bi bi-file-code"></i>Markdown</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">gates_qubit</h1>
+</div>
+
+<div>
+  <div class="description">
+    Single-qubit gates, multi-qubit controlled gates, oracles, Quantum Fourier Transform (<code>QFT</code>), native SVG circuit drawing (<code>.draw 0</code>), and OpenQASM 2.0 export/import.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- WARNING: THIS FILE WAS AUTOGENERATED! DO NOT EDIT! -->
+<div id="09bfa7d4" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>_u ← •load <span class="st">"../skq_bpl/utils.bpl"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>_gb ← •load <span class="st">"../skq_bpl/gates_base.bpl"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>[†: ·: ℂ: ℙ: ℓ: 𝕀: 𝔻: ⨂: ≈:] ← _u</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="controlled-unitary-builder-pauli-clifford-sets" class="level2">
+<h2 class="anchored" data-anchor-id="controlled-unitary-builder-pauli-clifford-sets">Controlled-Unitary Builder &amp; Pauli / Clifford Sets</h2>
+<p><span class="math display">\[C^c U = \begin{pmatrix} I_{(2^c - 1)2^m} &amp; 0 \\ 0 &amp; U \end{pmatrix}\]</span></p>
+<div id="5daed8c3" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>_M_I ← ℂ 𝕀 <span class="dv">2</span><span class="er">ₓ</span> ◇ _M_X ← ℂ [<span class="dv">0</span> <span class="dv">1</span> ◇ <span class="dv">1</span> <span class="dv">0</span>] ◇ _M_Y ← [<span class="dv">0</span> <span class="ot">0j</span>¯<span class="dv">1</span> ◇ <span class="ot">0j</span><span class="er">1</span> <span class="dv">0</span>]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>_M_Z ← ℂ [<span class="dv">1</span> <span class="dv">0</span> ◇ <span class="dv">0</span> ¯<span class="dv">1</span>] ◇ _M_H ← ℂ (÷√<span class="dv">2</span>)×[<span class="dv">1</span> <span class="dv">1</span> ◇ <span class="dv">1</span> ¯<span class="dv">1</span>] ◇ _M_S ← [<span class="dv">1</span> <span class="dv">0</span> ◇ <span class="dv">0</span> <span class="ot">0j</span><span class="er">1</span>]</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>_ctrl_m ← {</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  [u nc] ← ω ◇ u ← ℂ _u.unwrap u ◇ s ← ≢u ◇ dim ← s × <span class="dv">2</span><span class="op">*</span>⌊ₓnc</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  m ← ℂ 𝕀 dim ◇ idx ← (dim <span class="op">-</span> s) <span class="op">+</span> ιs ◇ ([idx idx]⌷m) ← u ◇ m</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>[_M_CX _M_CY _M_CZ _M_CH _M_CS] ← {_ctrl_m [ω <span class="dv">1</span>]}¨ [_M_X _M_Y _M_Z _M_H _M_S]</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>_M_SWAP ← ℂ (⊂<span class="dv">0</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">3</span><span class="er">ₓ</span>)⌷𝕀 <span class="dv">4</span><span class="er">ₓ</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>_kron_pairs ← {, ω ⨂⊗ ω}</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>SINGLE_QUBIT_PAULI_MATRICES ← [_M_I _M_X _M_Y _M_Z]</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>TWO_QUBIT_PAULI_MATRICES ← _kron_pairs SINGLE_QUBIT_PAULI_MATRICES</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>SINGLE_QUBIT_CLIFFORD_MATRICES ← SINGLE_QUBIT_PAULI_MATRICES , [_M_H _M_S]</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>TWO_QUBIT_CLIFFORD_MATRICES ← (_kron_pairs SINGLE_QUBIT_CLIFFORD_MATRICES) , [_M_CX _M_CY _M_CZ _M_SWAP _M_CH _M_CS]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="qubitgate-customqubitgate" class="level2">
+<h2 class="anchored" data-anchor-id="qubitgate-customqubitgate"><code>QubitGate</code> &amp; <code>CustomQubitGate</code></h2>
+<div id="6255c0ed" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>_in_mats ← {∨<span class="op">/</span> (⊂α) ≈¨ ω}</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>_check_set ← {</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  [s_1 s_2 nm] ← α ◇ k ← _u.log_2 ≢ω</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  k<span class="op">=</span><span class="dv">1</span> ? ω _in_mats s_1 <span class="op">;</span> k<span class="op">=</span><span class="dv">2</span> ? ω _in_mats s_2 <span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  (nm,<span class="st">" check not supported for gates with more than 2 qubits."</span>) •signal <span class="st">"UNSUPPORTED"</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>_qg_end ← {k ← _u.log_2 ≢ω ◇ k<span class="op">=</span><span class="dv">1</span> ? CustomQubitGate ω <span class="op">;</span> p ← _u.endian_perm k ◇ CustomQubitGate [p p]⌷ω}</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>_no_qasm ← {<span class="st">"Conversion to OpenQASM is not implemented for this gate."</span> •signal <span class="st">"UNSUPPORTED"</span>}</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>_is_pauli ← {[SINGLE_QUBIT_PAULI_MATRICES <span class="op">;</span> TWO_QUBIT_PAULI_MATRICES <span class="op">;</span> <span class="st">"Pauli"</span>] _check_set ω}</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>_is_clifford ← {[SINGLE_QUBIT_CLIFFORD_MATRICES <span class="op">;</span> TWO_QUBIT_CLIFFORD_MATRICES <span class="op">;</span> <span class="st">"Clifford"</span>] _check_set ω}</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>_QG_Z ← [</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"is_multi_qubit"</span>:({<span class="dv">1</span> <span class="op">&lt;</span> _u.log_2 ≢ω}) <span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"is_pauli"</span>:_is_pauli <span class="op">;</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"is_clifford"</span>:_is_clifford <span class="op">;</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">"sqrt"</span>:({CustomQubitGate _u.msqrt ω}) <span class="op">;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"convert_endianness"</span>:_qg_end</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>_QG_O ← [<span class="st">"kron"</span>:({CustomQubitGate α ⨂ _u.unwrap ω}) <span class="op">;</span> <span class="st">"to_qasm"</span>:_no_qasm]</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>QubitGate ← {</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>  bg ← _gb.BaseGate ω ◇ m ← bg.m</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>(bg.is_at_least_nxn <span class="dv">2</span>) ? <span class="st">"Gate must be at least a 2x2 matrix."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>(bg.is_power_of_n_shape <span class="dv">2</span>) ? <span class="st">"Gate shape must be a power of 2."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>  _u.with_draw bg _u.extend [[<span class="st">"kind"</span>:<span class="st">"QubitGate"</span> <span class="op">;</span> <span class="st">"name"</span>:<span class="st">"QubitGate"</span> <span class="op">;</span> <span class="st">"num_qubits"</span>:(_u.log_2 ≢m)] <span class="op">;</span> m <span class="op">;</span> _QG_Z <span class="op">;</span> _QG_O]</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>CustomQubitGate ← {_u.with_draw (QubitGate ω) _u.merge_rec [<span class="st">"kind"</span>:<span class="st">"CustomQubitGate"</span> <span class="op">;</span> <span class="st">"name"</span>:<span class="st">"CustomQubitGate"</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="gate-factory-openqasm-formatting" class="level2">
+<h2 class="anchored" data-anchor-id="gate-factory-openqasm-formatting">Gate Factory &amp; OpenQASM Formatting</h2>
+<div id="55cee65c" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>_fmt_q ← {[op n] ← α ◇ qs ← ,ω ◇ n≠≢qs ? (op,<span class="st">" requires "</span>,(_u.qstr n),<span class="st">" qubits."</span>) •signal <span class="st">"LENGTH"</span> <span class="op">;</span> op,<span class="st">" "</span>,(<span class="dv">2</span>↓(∊{<span class="st">", q["</span>,(_u.qstr ω),<span class="st">"]"</span>}¨ qs)),<span class="st">";"</span>}</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>_qasm ← {ω ↣ _fmt_q}</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>_mk_gate ← {[nm m qf extra] ← ω ◇ _u.with_draw (QubitGate m) _u.merge_rec [<span class="st">"name"</span>:nm <span class="op">;</span> <span class="st">"to_qasm"</span>:qf] _u.merge_rec extra}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="pauli-hadamard-gates" class="level2">
+<h2 class="anchored" data-anchor-id="pauli-hadamard-gates">Pauli &amp; Hadamard Gates</h2>
+<p><span class="math display">\[I = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{pmatrix}, \quad X = \begin{pmatrix} 0 &amp; 1 \\ 1 &amp; 0 \end{pmatrix}, \quad Y = \begin{pmatrix} 0 &amp; -i \\ i &amp; 0 \end{pmatrix}, \quad Z = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; -1 \end{pmatrix}, \quad H = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; -1 \end{pmatrix}\]</span></p>
+<div id="0360d012" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>[I X Y Z H] ← _mk_gate¨ [[<span class="st">"I"</span> _M_I (_qasm [<span class="st">"id"</span> <span class="dv">1</span>]) ⍬] <span class="op">;</span> [<span class="st">"X"</span> _M_X (_qasm [<span class="st">"x"</span> <span class="dv">1</span>]) ⍬] <span class="op">;</span> [<span class="st">"Y"</span> _M_Y (_qasm [<span class="st">"y"</span> <span class="dv">1</span>]) ⍬] <span class="op">;</span> [<span class="st">"Z"</span> _M_Z (_qasm [<span class="st">"z"</span> <span class="dv">1</span>]) ⍬] <span class="op">;</span> [<span class="st">"H"</span> _M_H (_qasm [<span class="st">"h"</span> <span class="dv">1</span>]) ⍬]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="phase-rotation-gates" class="level2">
+<h2 class="anchored" data-anchor-id="phase-rotation-gates">Phase &amp; Rotation Gates</h2>
+<p><span class="math display">\[P(\phi) = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; e^{i\phi} \end{pmatrix}, \quad R_X(\phi), \quad R_Y(\phi), \quad R_Z(\phi), \quad R(\theta,\phi,\lambda) = R_Z(\lambda)R_Y(\phi)R_Z(\theta)\]</span></p>
+<div id="53d884fd" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>Phase ← {φ ← <span class="fl">1.0</span>×ω ◇ _mk_gate [<span class="st">"Phase"</span> <span class="op">;</span> [<span class="dv">1</span> <span class="dv">0</span> ◇ <span class="dv">0</span> (○φ)] <span class="op">;</span> (_qasm [(<span class="st">"U(0, 0, "</span>,(_u.fstr φ),<span class="st">")"</span>) <span class="dv">1</span>]) <span class="op">;</span> [<span class="st">"phi"</span>:φ]]}</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>T ← _u.with_draw (Phase <span class="dv">1</span><span class="er">π4</span>) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"T"</span> <span class="op">;</span> <span class="st">"to_qasm"</span>:(_qasm [<span class="st">"t"</span> <span class="dv">1</span>])]</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>S ← _u.with_draw (Phase <span class="dv">1</span><span class="er">π2</span>) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"S"</span> <span class="op">;</span> <span class="st">"to_qasm"</span>:(_qasm [<span class="st">"s"</span> <span class="dv">1</span>])]</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>RX ← {φ ← <span class="fl">1.0</span>×ω ◇ [c s] ← <span class="dv">2</span> <span class="dv">1</span>○⊽⁻φ ◇ s ← <span class="ot">0j</span>¯<span class="dv">1</span>×s ◇ _mk_gate [<span class="st">"RX"</span> <span class="op">;</span> [c s ◇ s c] <span class="op">;</span> (_qasm [(<span class="st">"rx("</span>,(_u.fstr φ),<span class="st">")"</span>) <span class="dv">1</span>]) <span class="op">;</span> [<span class="st">"phi"</span>:φ]]}</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>RY ← {φ ← <span class="fl">1.0</span>×ω ◇ [c s] ← <span class="dv">2</span> <span class="dv">1</span>○⊽⁻φ ◇ _mk_gate [<span class="st">"RY"</span> <span class="op">;</span> [c (<span class="op">-</span>s) ◇ s c] <span class="op">;</span> (_qasm [(<span class="st">"ry("</span>,(_u.fstr φ),<span class="st">")"</span>) <span class="dv">1</span>]) <span class="op">;</span> [<span class="st">"phi"</span>:φ]]}</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>RZ ← {φ ← <span class="fl">1.0</span>×ω ◇ h ← ⊽⁻φ ◇ _mk_gate [<span class="st">"RZ"</span> <span class="op">;</span> [(○<span class="op">-</span>h) <span class="dv">0</span> ◇ <span class="dv">0</span> (○h)] <span class="op">;</span> (_qasm [(<span class="st">"rz("</span>,(_u.fstr φ),<span class="st">")"</span>) <span class="dv">1</span>]) <span class="op">;</span> [<span class="st">"phi"</span>:φ]]}</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>R ← {[θ φ λ] ← <span class="fl">1.0</span>×ω ◇ m ← (RZ λ) · (RY φ) · RZ θ ◇ _mk_gate [<span class="st">"R"</span> <span class="op">;</span> m <span class="op">;</span> (_qasm [(<span class="st">"U("</span>,(_u.fstr θ),<span class="st">", "</span>,(_u.fstr φ),<span class="st">", "</span>,(_u.fstr λ),<span class="st">")"</span>) <span class="dv">1</span>]) <span class="op">;</span> [<span class="st">"theta"</span>:θ <span class="op">;</span> <span class="st">"phi"</span>:φ <span class="op">;</span> <span class="st">"lam"</span>:λ]]}</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>_u_3_qasm ← {q ← _u.qstr ↑,ω ◇ _u.join_nl [<span class="st">"rx"</span> <span class="st">"ry"</span> <span class="st">"rz"</span>] {α,<span class="st">"("</span>,(_u.fstr ω),<span class="st">") q["</span>,q,<span class="st">"];"</span>}¨ α}</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>U_3 ← {[θ φ δ] ← <span class="fl">1.0</span>×ω ◇ m ← (RZ δ) · (RY φ) · RX θ ◇ _mk_gate [<span class="st">"U3"</span> <span class="op">;</span> m <span class="op">;</span> ([θ φ δ] ↣ _u_3_qasm) <span class="op">;</span> [<span class="st">"theta"</span>:θ <span class="op">;</span> <span class="st">"phi"</span>:φ <span class="op">;</span> <span class="st">"delta"</span>:δ]]}</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>_meas_probs ← ℙ∘ℂ∘_u.unwrap</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>_meas_qasm ← {_u.join_nl {q ← _u.qstr ω ◇ <span class="st">"measure q["</span>,q,<span class="st">"] -&gt; c["</span>,q,<span class="st">"];"</span>}¨ ,ω}</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>Measure ← _u.with_draw (QubitGate _M_I) _u.merge_rec [<span class="st">"kind"</span>:<span class="st">"Measure"</span> <span class="op">;</span> <span class="st">"name"</span>:<span class="st">"Measure"</span> <span class="op">;</span> <span class="st">"encodes"</span>:_meas_probs <span class="op">;</span> <span class="st">"apply"</span>:_meas_probs <span class="op">;</span> <span class="st">"to_qasm"</span>:_meas_qasm]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="two--three-qubit-gates" class="level2">
+<h2 class="anchored" data-anchor-id="two--three-qubit-gates">Two- &amp; Three-Qubit Gates</h2>
+<div id="fd660f24" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>[CX CY CZ CH SWAP] ← _mk_gate¨ [[<span class="st">"CX"</span> _M_CX (_qasm [<span class="st">"cx"</span> <span class="dv">2</span>]) ⍬] <span class="op">;</span> [<span class="st">"CY"</span> _M_CY (_qasm [<span class="st">"cy"</span> <span class="dv">2</span>]) ⍬] <span class="op">;</span> [<span class="st">"CZ"</span> _M_CZ (_qasm [<span class="st">"cz"</span> <span class="dv">2</span>]) ⍬] <span class="op">;</span> [<span class="st">"CH"</span> _M_CH (_qasm [<span class="st">"ch"</span> <span class="dv">2</span>]) ⍬] <span class="op">;</span> [<span class="st">"SWAP"</span> _M_SWAP (_qasm [<span class="st">"swap"</span> <span class="dv">2</span>]) ⍬]]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>CPhase ← {φ ← <span class="fl">1.0</span>×ω ◇ _mk_gate [<span class="st">"CPhase"</span> <span class="op">;</span> (_ctrl_m [(Phase φ).m <span class="op">;</span> <span class="dv">1</span>]) <span class="op">;</span> (_qasm [(<span class="st">"cp("</span>,(_u.fstr φ),<span class="st">")"</span>) <span class="dv">2</span>]) <span class="op">;</span> [<span class="st">"phi"</span>:φ]]}</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>CS ← _u.with_draw (CPhase <span class="dv">1</span><span class="er">π2</span>) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"CS"</span>]</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>CT ← _u.with_draw (CPhase <span class="dv">1</span><span class="er">π4</span>) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"CT"</span>]</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>CSwap ← _mk_gate [<span class="st">"CSwap"</span> <span class="op">;</span> (_ctrl_m [_M_SWAP <span class="dv">1</span>]) <span class="op">;</span> (_qasm [<span class="st">"cswap"</span> <span class="dv">3</span>]) <span class="op">;</span> ⍬]</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>CCX ← _mk_gate [<span class="st">"CCX"</span> <span class="op">;</span> (_ctrl_m [_M_X <span class="dv">2</span>]) <span class="op">;</span> (_qasm [<span class="st">"ccx"</span> <span class="dv">3</span>]) <span class="op">;</span> ⍬]</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>_cc_wrap ← {[pre post] ← α ◇ qs ← ,ω ◇ <span class="dv">3</span>≠≢qs ? <span class="st">"Requires 3 qubits."</span> •signal <span class="st">"LENGTH"</span> <span class="op">;</span> [a b c] ← _u.qstr¨ qs ◇ _u.join_nl [(pre,<span class="st">" q["</span>,c,<span class="st">"];"</span>) <span class="op">;</span> (<span class="st">"ccx q["</span>,a,<span class="st">"], q["</span>,b,<span class="st">"], q["</span>,c,<span class="st">"];"</span>) <span class="op">;</span> (post,<span class="st">" q["</span>,c,<span class="st">"];"</span>)]}</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>CCY ← _mk_gate [<span class="st">"CCY"</span> <span class="op">;</span> (_ctrl_m [_M_Y <span class="dv">2</span>]) <span class="op">;</span> ([<span class="st">"sdg"</span> <span class="st">"s"</span>] ↣ _cc_wrap) <span class="op">;</span> ⍬]</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>CCZ ← _mk_gate [<span class="st">"CCZ"</span> <span class="op">;</span> (_ctrl_m [_M_Z <span class="dv">2</span>]) <span class="op">;</span> ([<span class="st">"h"</span> <span class="st">"h"</span>] ↣ _cc_wrap) <span class="op">;</span> ⍬]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="general-controlled-cross-resonance-gates" class="level2">
+<h2 class="anchored" data-anchor-id="general-controlled-cross-resonance-gates">General Controlled &amp; Cross-Resonance Gates</h2>
+<div id="277ec864" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>CU ← {u ← QubitGate _u.unwrap ω ◇ _u.with_draw (QubitGate _ctrl_m [u.m <span class="op">;</span> <span class="dv">1</span>]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"CU"</span> <span class="op">;</span> <span class="st">"unitary"</span>:u <span class="op">;</span> <span class="st">"num_ctrl_qubits"</span>:<span class="dv">1</span><span class="er">ₓ</span> <span class="op">;</span> <span class="st">"n_target_qubits"</span>:u.num_qubits]}</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>MCU ← {</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  [u nc] ← ω ◇ nc ← ⌊ₓnc ◇ nc<span class="op">&lt;</span><span class="dv">1</span><span class="er">ₓ</span> ? <span class="st">"MCU gate must have at least one control qubit."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  ug ← QubitGate _u.unwrap u</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  _u.with_draw (QubitGate _ctrl_m [ug.m <span class="op">;</span> nc]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"MCU"</span> <span class="op">;</span> <span class="st">"unitary"</span>:ug <span class="op">;</span> <span class="st">"num_ctrl_qubits"</span>:nc <span class="op">;</span> <span class="st">"n_target_qubits"</span>:ug.num_qubits]</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>MCX ← {_u.with_draw (MCU [X (⌊ₓω)]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"MCX"</span>]}</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>MCY ← {_u.with_draw (MCU [Y (⌊ₓω)]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"MCY"</span>]}</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>MCZ ← {_u.with_draw (MCU [Z (⌊ₓω)]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"MCZ"</span>]}</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>CR ← {θ ← <span class="fl">1.0</span>×ω ◇ [c s] ← <span class="dv">2</span> <span class="dv">1</span>○θ ◇ s ← <span class="ot">0j</span>¯<span class="dv">1</span>×s ◇ _u.with_draw (QubitGate [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> ◇ <span class="dv">0</span> c <span class="dv">0</span> s ◇ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> ◇ <span class="dv">0</span> s <span class="dv">0</span> c]) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"CR"</span> <span class="op">;</span> <span class="st">"theta"</span>:θ]}</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>SymmetricECR ← {θ ← <span class="fl">1.0</span>×ω ◇ _u.with_draw (QubitGate (CR θ) · CR <span class="op">-</span>θ) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"SymmetricECR"</span> <span class="op">;</span> <span class="st">"theta"</span>:θ]}</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>AsymmetricECR ← {[t_1 t_2] ← <span class="fl">1.0</span>×ω ◇ _u.with_draw (QubitGate (CR t_1) · CR t_2) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"AsymmetricECR"</span> <span class="op">;</span> <span class="st">"theta1"</span>:t_1 <span class="op">;</span> <span class="st">"theta2"</span>:t_2]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="oracles-grover-diffusion-qft" class="level2">
+<h2 class="anchored" data-anchor-id="oracles-grover-diffusion-qft">Oracles, Grover Diffusion, &amp; <code>QFT</code></h2>
+<p><span class="math display">\[O_w = I - 2|w\rangle\langle w|, \qquad D = 2|s\rangle\langle s| - I, \qquad (F_N)_{jk} = \frac{1}{\sqrt{N}} e^{\pm 2\pi i\, jk/N}\]</span></p>
+<div id="c364e6d9" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>DeutschOracle ← {</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  outs ← ⌊ₓ (<span class="dv">1</span><span class="op">=</span>≢,ω) {α ? f←↑ω ◇ f¨ <span class="dv">0</span> <span class="dv">1</span><span class="er">ₓ</span> <span class="op">;</span> ω} ω</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>((<span class="dv">2</span><span class="op">=</span>≢outs) ∧ ∧<span class="op">/</span> outs ∊ <span class="dv">0</span> <span class="dv">1</span><span class="er">ₓ</span>) ? <span class="st">"DeutschOracle requires a function or 2-bit truth vector."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  _u.with_draw (QubitGate (⊂[(<span class="dv">0</span>⊃outs) <span class="op">;</span> (<span class="dv">1</span><span class="op">-</span><span class="dv">0</span>⊃outs) <span class="op">;</span> (<span class="dv">2</span><span class="op">+</span><span class="dv">1</span>⊃outs) <span class="op">;</span> (<span class="dv">3</span><span class="op">-</span><span class="dv">1</span>⊃outs)])⌷𝕀 <span class="dv">4</span><span class="er">ₓ</span>) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"DeutschOracle"</span>]</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>DeutschJozsaOracle ← {</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  [f nb] ← ω ◇ nb ← ⌊ₓnb ◇ ns ← <span class="dv">2</span><span class="op">*</span>nb</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  outs ← ⌊ₓ {[g n] ← ω ◇ <span class="dv">3</span><span class="er">ₓ</span> <span class="op">=</span> •nc <span class="st">"g"</span> ? g¨ ιn <span class="op">;</span> g} [f ns]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>∧<span class="op">/</span> outs ∊ <span class="dv">0</span> <span class="dv">1</span><span class="er">ₓ</span> ? <span class="st">"Function must return 0 or 1."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  ones ← <span class="op">+/</span>outs ◇ <span class="op">~</span>((ones<span class="op">=</span><span class="dv">0</span>) ∨ (ones<span class="op">=</span>ns) ∨ ones<span class="op">=</span>⊽⁻ns) ? <span class="st">"Function must be constant or balanced."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  _u.with_draw (QubitGate 𝔻 ¯<span class="dv">1</span><span class="op">*</span>outs) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"DeutschJozsaOracle"</span>]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>PhaseOracle ← {</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  s ← ℂ _u.unwrap ω</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span>≠≢ρs ? <span class="st">"Target state must be 1D."</span> •signal <span class="st">"RANK"</span> <span class="op">;</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>((ℓ s) ≈ <span class="fl">1.0</span>) ? <span class="st">"Target state must be normalized."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>(_u.is_pow_2 ≢s) ? <span class="st">"Target state length must be a power of 2."</span> •signal <span class="st">"LENGTH"</span> <span class="op">;</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  _u.with_draw (QubitGate (𝕀 ≢s) <span class="op">-</span> ⊽ s ×⊗ <span class="op">+</span>s) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"PhaseOracle"</span>]</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>GroverDiffusion ← {</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>  nq ← ⌊ₓω ◇ nq<span class="op">&lt;</span><span class="dv">1</span><span class="er">ₓ</span> ? <span class="st">"GroverDiffusion must have at least one qubit."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>  sz ← <span class="dv">2</span><span class="op">*</span>nq ◇ eq ← (szρ<span class="fl">1.0</span>)÷√sz</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>  _u.with_draw (QubitGate (⊽ eq ×⊗ eq) <span class="op">-</span> 𝕀 sz) _u.merge_rec [<span class="st">"name"</span>:<span class="st">"GroverDiffusion"</span>]</span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>_qft_qasm ← {</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>  [n inv] ← α ◇ qs ← ,ω ◇ n≠≢qs ? (<span class="st">"OpenQASM QFT requires "</span>,(_u.qstr n),<span class="st">" qubits."</span>) •signal <span class="st">"LENGTH"</span> <span class="op">;</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>  nm ← inv⊃[<span class="st">"QFT"</span> <span class="st">"IQFT"</span>] ◇ sgn ← inv⊃[<span class="dv">1</span> ¯<span class="dv">1</span>]</span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>  swaps ← (⌊n÷<span class="dv">2</span>) {<span class="dv">0</span><span class="op">=</span>α ? •json <span class="st">"[]"</span> <span class="op">;</span> {(<span class="st">"swap q["</span>,(_u.qstr ω⊃qs),<span class="st">"], q["</span>,(_u.qstr ((≤n)<span class="op">-</span>ω)⊃qs),<span class="st">"];"</span>)}¨ ια} <span class="dv">0</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>  body ← _u.flat_one {</span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>    i ← ω ◇ js ← inv⊃[((≥i)↓ιn) <span class="op">;</span> ⌽(≥i)↓ιn] ◇ h ← ⊂(<span class="st">"h q["</span>,(_u.qstr i⊃qs),<span class="st">"];"</span>)</span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>    cps ← {<span class="st">"cu1("</span>,(_u.fstr sgn×(π<span class="dv">1</span>)÷<span class="dv">2</span><span class="op">*</span>(ω<span class="op">-</span>i)),<span class="st">") q["</span>,(_u.qstr i⊃qs),<span class="st">"], q["</span>,(_u.qstr ω⊃qs),<span class="st">"];"</span>}¨ js</span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>    inv⊃[(h , cps) <span class="op">;</span> (cps , h)]</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a>  }¨ inv⊃[(ιn) <span class="op">;</span> ⌽ιn]</span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a>  _u.join_nl (⊂<span class="st">"// "</span>,nm,<span class="st">" circuit (big-endian convention)"</span>) , (inv⊃[(body , swaps) <span class="op">;</span> (swaps , body)]) , ⊂<span class="st">"// End of "</span>,nm,<span class="st">" circuit"</span></span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a>QFT ← {</span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>  [n inv] ← (<span class="dv">1</span><span class="op">&lt;</span>≢,ω)⊃[(ω $f) <span class="op">;</span> ω] ◇ n ← ⌊ₓn ◇ n<span class="op">&lt;</span><span class="dv">1</span><span class="er">ₓ</span> ? <span class="st">"QFT requires at least 1 qubit."</span> •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a>  dim ← <span class="dv">2</span><span class="op">*</span>n ◇ sgn ← inv⊃[<span class="dv">1</span> ¯<span class="dv">1</span>]</span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>  _mk_gate [<span class="st">"QFT"</span> <span class="op">;</span> ((○(sgn×<span class="dv">2</span><span class="er">πdim</span>)××⊗⍨ιdim)÷√dim) <span class="op">;</span> ([n inv] ↣ _qft_qasm) <span class="op">;</span> [<span class="st">"inverse"</span>:inv]]</span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="openqasm-2.0-parser-from_qasm" class="level2">
+<h2 class="anchored" data-anchor-id="openqasm-2.0-parser-from_qasm">OpenQASM 2.0 Parser (<code>from_qasm</code>)</h2>
+<div id="6126a0af" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| export_bpl: true</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>_parse_num ← {[ok ns] ← •vfi (ω •replace [<span class="st">"^</span><span class="er">\</span><span class="st">s+|</span><span class="er">\</span><span class="st">s+$"</span> <span class="st">""</span>]) •replace [<span class="st">"-"</span> <span class="st">"¯"</span>] ◇ (<span class="dv">1</span><span class="op">=</span>≢ok) ∧ ↑ok ? ↑ns <span class="op">;</span> (<span class="st">"Cannot parse numeric parameter: "</span>,ω) •signal <span class="st">"DOMAIN"</span>}</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>_FIXED_QASM ← [<span class="st">"id"</span>:I <span class="op">;</span> <span class="st">"x"</span>:X <span class="op">;</span> <span class="st">"y"</span>:Y <span class="op">;</span> <span class="st">"z"</span>:Z <span class="op">;</span> <span class="st">"h"</span>:H <span class="op">;</span> <span class="st">"s"</span>:S <span class="op">;</span> <span class="st">"t"</span>:T <span class="op">;</span> <span class="st">"cx"</span>:CX <span class="op">;</span> <span class="st">"cy"</span>:CY <span class="op">;</span> <span class="st">"cz"</span>:CZ <span class="op">;</span> <span class="st">"ch"</span>:CH <span class="op">;</span> <span class="st">"swap"</span>:SWAP <span class="op">;</span> <span class="st">"cswap"</span>:CSwap <span class="op">;</span> <span class="st">"ccx"</span>:CCX <span class="op">;</span> <span class="st">"sdg"</span>:(Phase <span class="op">-</span><span class="dv">1</span><span class="er">π2</span>) <span class="op">;</span> <span class="st">"tdg"</span>:(Phase <span class="op">-</span><span class="dv">1</span><span class="er">π4</span>)]</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>_PARAM_QASM ← [<span class="st">"rx"</span>:RX <span class="op">;</span> <span class="st">"ry"</span>:RY <span class="op">;</span> <span class="st">"rz"</span>:RZ <span class="op">;</span> <span class="st">"cp"</span>:CPhase <span class="op">;</span> <span class="st">"cu1"</span>:CPhase <span class="op">;</span> <span class="st">"p"</span>:Phase]</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>from_qasm ← {</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  s ← ω •replace [<span class="st">"^</span><span class="er">\</span><span class="st">s+|</span><span class="er">\</span><span class="st">s+$"</span> <span class="st">""</span>]</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  mm ← s •r <span class="st">"^measure</span><span class="er">\</span><span class="st">s+q</span><span class="er">\</span><span class="st">[(</span><span class="er">\</span><span class="st">d+)</span><span class="er">\</span><span class="st">]</span><span class="er">\</span><span class="st">s*-&gt;</span><span class="er">\</span><span class="st">s*c</span><span class="er">\</span><span class="st">[(</span><span class="er">\</span><span class="st">d+)</span><span class="er">\</span><span class="st">]</span><span class="er">\</span><span class="st">s*;?$"</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="dv">0</span><span class="op">&lt;</span>≢mm.groups ? [Measure <span class="op">;</span> ,⌊ₓ_parse_num [<span class="dv">0</span> <span class="dv">0</span>]⊃mm.groups] <span class="op">;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  m ← s •r <span class="st">"^([A-Za-z0-9_]+)(?:</span><span class="er">\</span><span class="st">(([^)]*)</span><span class="er">\</span><span class="st">))?</span><span class="er">\</span><span class="st">s+(.+?)</span><span class="er">\</span><span class="st">s*;?$"</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="dv">0</span><span class="op">=</span>≢m.groups ? (<span class="st">"Unsupported OpenQASM instruction: "</span>,s) •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  [nm pstr qstr] ← <span class="dv">0</span>⊃m.groups ◇ qms ← (qstr •r <span class="st">"q</span><span class="er">\</span><span class="st">[(</span><span class="er">\</span><span class="st">d+)</span><span class="er">\</span><span class="st">]"</span>).groups</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="dv">0</span><span class="op">=</span>≢qms ? (<span class="st">"No qubit register found in: "</span>,s) •signal <span class="st">"DOMAIN"</span> <span class="op">;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  qs ← {⌊ₓ_parse_num ↑ω}¨ qms ◇ ps ← (<span class="dv">0</span><span class="op">&lt;</span>≢pstr) {α ? _parse_num¨ (ω≠<span class="st">','</span>)⊆ω <span class="op">;</span> ⍬} pstr</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  (⊂nm) ∊ ι₀_PARAM_QASM ? f ← nm⊃_PARAM_QASM ◇ [(f ↑ps) qs] <span class="op">;</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  nm≡<span class="st">"U"</span> ? [((<span class="dv">3</span><span class="op">=</span>≢ps)⊃[(Phase ↑ps) <span class="op">;</span> (R ps)]) qs] <span class="op">;</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  nm≡<span class="st">"u3"</span> ? [(U_3 ps) qs] <span class="op">;</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  (⊂nm) ∊ ι₀_FIXED_QASM ? [(nm⊃_FIXED_QASM) qs] <span class="op">;</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  (<span class="st">"Unknown OpenQASM gate: "</span>,nm) •signal <span class="st">"DOMAIN"</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="tests" class="level2">
+<h2 class="anchored" data-anchor-id="tests">Tests</h2>
+<div id="2cd65f79" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>bpl</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>_assert ← {ω ? $t <span class="op">;</span> <span class="st">"assertion failed"</span> •signal <span class="st">"ASSERT"</span>}</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>_raises ← {α :: $t ◇ _ ← ⍶ ω ◇ $f}</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>_assert (I.is_pauli <span class="dv">0</span>) ∧ (X.is_pauli <span class="dv">0</span>) ∧ (Y.is_pauli <span class="dv">0</span>) ∧ (Z.is_pauli <span class="dv">0</span>) ∧ <span class="op">~</span>(H.is_pauli <span class="dv">0</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>_assert (H.is_clifford <span class="dv">0</span>) ∧ (S.is_clifford <span class="dv">0</span>) ∧ <span class="op">~</span>(T.is_clifford <span class="dv">0</span>) ∧ (CX.is_clifford <span class="dv">0</span>) ∧ (SWAP.is_clifford <span class="dv">0</span>) ∧ <span class="op">~</span>(CX.is_pauli <span class="dv">0</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>_assert (<span class="st">"UNSUPPORTED"</span> (CCX.is_pauli _raises) <span class="dv">0</span>) ∧ (<span class="st">"UNSUPPORTED"</span> (CCX.is_clifford _raises) <span class="dv">0</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>_assert ((H.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ (÷√<span class="dv">2</span>)×<span class="dv">1</span> <span class="dv">1</span>) ∧ ((X.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">1</span>) ∧ ((Y.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="ot">0j</span><span class="er">1</span>) ∧ ((Z.encodes <span class="dv">0</span> <span class="dv">1</span>) ≈ <span class="dv">0</span> ¯<span class="dv">1</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>_assert ((S · S) ≈ Z) ∧ ((T · T) ≈ S)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>_sx ← X.sqrt <span class="dv">0</span> ◇ _assert (_sx · _sx) ≈ X</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>_rx ← RX π<span class="dv">1</span> ◇ _assert (_rx.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="ot">0j</span>¯<span class="dv">1</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>_ry ← RY π<span class="dv">1</span> ◇ _assert (_ry.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">1</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>_rz ← RZ π<span class="dv">1</span> ◇ _assert (_rz.encodes <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="ot">0j</span>¯<span class="dv">1</span> <span class="dv">0</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>_assert (R [<span class="dv">1</span><span class="er">π2</span> <span class="dv">1</span><span class="er">π3</span> <span class="dv">1</span><span class="er">π4</span>]) ≈ (RZ <span class="dv">1</span><span class="er">π4</span>) · (RY <span class="dv">1</span><span class="er">π3</span>) · RZ <span class="dv">1</span><span class="er">π2</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>_assert (U_3 [<span class="dv">1</span><span class="er">π2</span> <span class="dv">1</span><span class="er">π3</span> <span class="dv">1</span><span class="er">π4</span>]) ≈ (RZ <span class="dv">1</span><span class="er">π4</span>) · (RY <span class="dv">1</span><span class="er">π3</span>) · RX <span class="dv">1</span><span class="er">π2</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>_assert ((Measure.encodes (÷√<span class="dv">2</span>)×<span class="dv">1</span> <span class="dv">1</span>) ≈ <span class="fl">0.5</span> <span class="fl">0.5</span>) ∧ ((Measure.to_qasm <span class="dv">2</span>) ≡ <span class="st">"measure q[2] -&gt; c[2];"</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>_assert ((CX.encodes <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span>) ∧ ((SWAP.encodes <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>)</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>_assert ((CCX.encodes <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span>) ∧ ((CSwap.encodes <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>)</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>_cx_e ← CX.convert_endianness <span class="dv">0</span> ◇ _assert (_cx_e.encodes <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>_assert ((CU X) ≈ CX) ∧ ((MCX <span class="dv">2</span>) ≈ CCX) ∧ ((MCY <span class="dv">2</span>) ≈ CCY) ∧ ((MCZ <span class="dv">2</span>) ≈ CCZ)</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>_assert ((SymmetricECR <span class="dv">1</span><span class="er">π4</span>) ≈ 𝕀 <span class="dv">4</span><span class="er">ₓ</span>) ∧ ((AsymmetricECR [<span class="dv">1</span><span class="er">π4</span> <span class="dv">1</span><span class="er">π4</span>]) ≈ CR <span class="dv">1</span><span class="er">π2</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>_do_0 ← DeutschOracle <span class="dv">0</span> <span class="dv">0</span> ◇ _do_1 ← DeutschOracle <span class="dv">0</span> <span class="dv">1</span> ◇ _assert (_do_0.is_unitary <span class="dv">0</span>) ∧ (_do_1.is_unitary <span class="dv">0</span>)</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>_assert ((DeutschJozsaOracle [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">0</span> <span class="op">;</span> <span class="dv">2</span>]) ≈ 𝔻 <span class="dv">1</span> ¯<span class="dv">1</span> ¯<span class="dv">1</span> <span class="dv">1</span>) ∧ (<span class="st">"DOMAIN"</span> (DeutschJozsaOracle _raises) [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="op">;</span> <span class="dv">2</span>])</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>_po ← PhaseOracle <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span> ◇ _assert (_po.encodes <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>) ≈ <span class="dv">0</span> ¯<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>_gd ← GroverDiffusion <span class="dv">2</span> ◇ _assert (_gd.encodes <span class="dv">4</span><span class="er">ρ0</span><span class="fl">.5</span>) ≈ <span class="dv">4</span><span class="er">ρ0</span><span class="fl">.5</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>_q_2 ← QFT <span class="dv">2</span> ◇ _q_2i ← QFT [<span class="dv">2</span> $t] ◇ _assert (_q_2 · _q_2i) ≈ 𝕀 <span class="dv">4</span><span class="er">ₓ</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>_assert ((H.to_qasm <span class="dv">0</span>) ≡ <span class="st">"h q[0];"</span>) ∧ ((CX.to_qasm <span class="dv">0</span> <span class="dv">1</span>) ≡ <span class="st">"cx q[0], q[1];"</span>)</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>_assert (CCY.to_qasm <span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>) ≡ _u.join_nl [<span class="st">"sdg q[2];"</span> <span class="op">;</span> <span class="st">"ccx q[0], q[1], q[2];"</span> <span class="op">;</span> <span class="st">"s q[2];"</span>]</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>_assert (CCZ.to_qasm <span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>) ≡ _u.join_nl [<span class="st">"h q[2];"</span> <span class="op">;</span> <span class="st">"ccx q[0], q[1], q[2];"</span> <span class="op">;</span> <span class="st">"h q[2];"</span>]</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>[g_h q_h] ← from_qasm <span class="st">"h q[0];"</span> ◇ _assert (g_h ≈ H) ∧ (q_h ≡ ,<span class="dv">0</span><span class="er">ₓ</span>)</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>[g_cx q_cx] ← from_qasm <span class="st">"cx q[0], q[1];"</span> ◇ _assert (g_cx ≈ CX) ∧ (q_cx ≡ <span class="dv">0</span> <span class="dv">1</span><span class="er">ₓ</span>)</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>[g_rx q_rx] ← from_qasm <span class="st">"rx(1.5707963267948966) q[0];"</span> ◇ _assert g_rx ≈ RX <span class="dv">1</span><span class="er">π2</span></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>[g_m q_m] ← from_qasm <span class="st">"measure q[1] -&gt; c[1];"</span> ◇ _assert (g_m.name ≡ <span class="st">"Measure"</span>) ∧ (q_m ≡ ,<span class="dv">1</span><span class="er">ₓ</span>)</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>_ ← {_assert <span class="dv">0</span> <span class="op">&lt;</span> ≢ •xml⁻ ω.draw <span class="dv">0</span>}¨ [I X H S T CX SWAP CCX CSwap (QFT <span class="dv">3</span>) (CU X)]</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a><span class="co">"gates_qubit tests passed"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/CarloLepelaars\.github\.io\/skq-bpl");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

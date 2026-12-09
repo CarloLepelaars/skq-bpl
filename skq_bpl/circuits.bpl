@@ -9,18 +9,21 @@ _con_enc ← {α _u.· ℂ _u.unwrap ω}
 _con_dec ← {(† α) _u.· ℂ _u.unwrap ω}
 _CON_O ← ["encodes":_con_enc ; "decodes":_con_dec ; "apply":_con_enc]
 
+_mk_concat ← {
+  [gs em] ← ω
+  _u.with_draw ["kind":"Concat" ; "name":"Concat" ; "gates":gs ; "m":em ; "encoding_matrix":em ; "num_qubits":(+/ {ω.num_qubits}¨ gs)] _u.extend [⍬ ; em ; ⍬ ; _CON_O]
+}
 Concat ← {
   gs ← ω ◇ 2>≢gs ? "Concat must have at least 2 gates." •signal "LENGTH" ;
   ~(∧/ {"m" _u.has_key ω}¨ gs) ? "All gates in Concat must be Operators." •signal "DOMAIN" ;
-  em ← _u.⨂/ {ω.m}¨ gs
-  _u.with_draw ["kind":"Concat" ; "name":"Concat" ; "gates":gs ; "m":em ; "encoding_matrix":em ; "num_qubits":(+/ {ω.num_qubits}¨ gs)] _u.extend [⍬ ; em ; ⍬ ; _CON_O]
+  _mk_concat [gs ; (_u.⨂/ {ω.m}¨ gs)]
 }
 
 _is_gate ← {("num_qubits" _u.has_key ω) ∧ ("m" _u.has_key ω) ∧ ~((⊂_u.kind_of ω) ∊ ["Statevector" "DensityMatrix" "Hamiltonian" "HadamardMatrix"])}
 _gs ← {("Concat" ≡ _u.kind_of ω) ? ω.gates ; ,⊂ω}
 
 ⨂ ← {
-  (_is_gate α) ∧ _is_gate ω ? Concat (_gs α) , _gs ω ;
+  (_is_gate α) ∧ _is_gate ω ? _mk_concat [((_gs α) , _gs ω) ; (α _u.⨂ ω)] ;
   ("Statevector" ≡ _u.kind_of α) ∧ ("Statevector" ≡ _u.kind_of ω) ? _qi.Statevector α _u.⨂ ω ;
   ("DensityMatrix" ≡ _u.kind_of α) ∧ ("DensityMatrix" ≡ _u.kind_of ω) ? _qi.DensityMatrix α _u.⨂ ω ;
   ("QuantumChannel" ≡ _u.kind_of α) ∧ ("QuantumChannel" ≡ _u.kind_of ω) ? α.tensor ω ;

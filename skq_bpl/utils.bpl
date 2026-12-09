@@ -13,9 +13,7 @@ kind_of ← {["kind" ""] get_or ω}
 unwrap ← {"m" has_key ω ? ω.m ; ω}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
 _show_m ← {•mime ω.m}
-_show_svg ← {•mime ω.draw 0}
 with_repr ← {"m" has_key ω ? _show_mˢ •mime ω ; ω}
-with_svg_repr ← {_show_svgˢ •mime ω}
 extend ← {[f st mz mo] ← ω ◇ with_repr α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}
 
 † ← (+⍉)∘unwrap
@@ -160,4 +158,12 @@ draw_circuit ← {
   body ← flat_one steps {_dstep [α nq (76 + 68×ω)]}¨ ιns
   ["viewBox":("0 0 ",(qstr w)," ",qstr h) "width":w "height":h] •svg bg , wires , body
 }
-with_draw ← {ω merge_rec ["draw":(ω on draw_circuit)]}
+_draw_spec ← {
+  k ← kind_of ω ◇ s ← ["kind":k ; "name":(["name" "U"] get_or ω) ; "num_qubits":ω.num_qubits]
+  s ← ("inverse" has_key ω) {α ? (0⊃ω) merge_rec ["inverse":(1⊃ω).inverse] ; 0⊃ω} [s ω]
+  s ← ("num_ctrl_qubits" has_key ω) {α ? (0⊃ω) merge_rec ["num_ctrl_qubits":(1⊃ω).num_ctrl_qubits] ; 0⊃ω} [s ω]
+  (⊂k) ∊ ["Concat" "Circuit"] ? s merge_rec ["gates":(∇¨ ω.gates)] ; s
+}
+with_draw ← {ω merge_rec ["draw":((_draw_spec ω) on draw_circuit)]}
+_show_svg ← {["image/svg+xml":(•xml⁻ draw_circuit _draw_spec ω) ; "text/plain":("Circuit(",(qstr ω.num_qubits),"q, ",(qstr ≢ω.gates)," steps)")]}
+with_svg_repr ← {_show_svgˢ •mime ω}

@@ -29,10 +29,12 @@ _check_set ← {
 _qg_end ← {k ← _u.log_2 ≢ω ◇ k=1 ? CustomQubitGate ω ; p ← _u.endian_perm k ◇ CustomQubitGate [p p]⌷ω}
 _no_qasm ← {"Conversion to OpenQASM is not implemented for this gate." •signal "UNSUPPORTED"}
 
+_is_pauli ← {[SINGLE_QUBIT_PAULI_MATRICES ; TWO_QUBIT_PAULI_MATRICES ; "Pauli"] _check_set ω}
+_is_clifford ← {[SINGLE_QUBIT_CLIFFORD_MATRICES ; TWO_QUBIT_CLIFFORD_MATRICES ; "Clifford"] _check_set ω}
 _QG_Z ← [
   "is_multi_qubit":({1 < _u.log_2 ≢ω}) ;
-  "is_pauli":([SINGLE_QUBIT_PAULI_MATRICES ; TWO_QUBIT_PAULI_MATRICES ; "Pauli"] ↣ _check_set) ;
-  "is_clifford":([SINGLE_QUBIT_CLIFFORD_MATRICES ; TWO_QUBIT_CLIFFORD_MATRICES ; "Clifford"] ↣ _check_set) ;
+  "is_pauli":_is_pauli ;
+  "is_clifford":_is_clifford ;
   "sqrt":({CustomQubitGate _u.msqrt ω}) ;
   "convert_endianness":_qg_end
 ]

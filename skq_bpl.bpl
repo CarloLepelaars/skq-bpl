@@ -10,4 +10,4 @@ _m ← •load "./skq_bpl/skq_bpl.bpl"
 [SINGLE_QUBIT_PAULI_MATRICES: TWO_QUBIT_PAULI_MATRICES: SINGLE_QUBIT_CLIFFORD_MATRICES: TWO_QUBIT_CLIFFORD_MATRICES: QubitGate: CustomQubitGate: I: X: Y: Z: H: Phase: T: S: RX: RY: RZ: R: U_3: Measure: CX: CY: CZ: CH: SWAP: CPhase: CS: CT: CSwap: CCX: CCY: CCZ: CU: MCU: MCX: MCY: MCZ: CR: SymmetricECR: AsymmetricECR: DeutschOracle: DeutschJozsaOracle: PhaseOracle: GroverDiffusion: QFT: from_qasm:] ← _m
 [Statevector: ZeroState: OneState: PlusState: MinusState: PhiPlusState: PhiMinusState: PsiPlusState: PsiMinusState: GHZState: WState: DensityMatrix: from_probabilities: GibbsState: Hamiltonian: IsingHamiltonian: HeisenbergHamiltonian: HadamardMatrix: generate_hadamard_matrix:] ← _m
 [SuperOperator: QuantumChannel: QubitResetChannel: DepolarizingChannel: PauliNoiseChannel: CompletelyDephasingChannel: AmplitudeDampingChannel: PhaseFlipChannel:] ← _m
-[Concat: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← _m
+[Concat: tensor: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← _m

@@ -60,9 +60,9 @@ RX ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ s ← 0j¯1×s ◇ _mk_g
 RY ← {φ ← 1.0×ω ◇ [c s] ← 2 1○⊽⁻φ ◇ _mk_gate ["RY" ; [c (-s) ◇ s c] ; (_qasm [("ry(",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
 RZ ← {φ ← 1.0×ω ◇ h ← ⊽⁻φ ◇ _mk_gate ["RZ" ; [(○-h) 0 ◇ 0 (○h)] ; (_qasm [("rz(",(_u.fstr φ),")") 1]) ; ["phi":φ]]}
 
-R ← {[θ φ λ] ← 1.0×ω ◇ m ← (RZ λ).m · (RY φ).m · (RZ θ).m ◇ _mk_gate ["R" ; m ; (_qasm [("U(",(_u.fstr θ),", ",(_u.fstr φ),", ",(_u.fstr λ),")") 1]) ; ["theta":θ ; "phi":φ ; "lam":λ]]}
+R ← {[θ φ λ] ← 1.0×ω ◇ m ← (RZ λ) · (RY φ) · RZ θ ◇ _mk_gate ["R" ; m ; (_qasm [("U(",(_u.fstr θ),", ",(_u.fstr φ),", ",(_u.fstr λ),")") 1]) ; ["theta":θ ; "phi":φ ; "lam":λ]]}
 _u_3_qasm ← {q ← _u.qstr ↑,ω ◇ _u.join_nl ["rx" "ry" "rz"] {α,"(",(_u.fstr ω),") q[",q,"];"}¨ α}
-U_3 ← {[θ φ δ] ← 1.0×ω ◇ m ← (RZ δ).m · (RY φ).m · (RX θ).m ◇ _mk_gate ["U3" ; m ; ([θ φ δ] ↣ _u_3_qasm) ; ["theta":θ ; "phi":φ ; "delta":δ]]}
+U_3 ← {[θ φ δ] ← 1.0×ω ◇ m ← (RZ δ) · (RY φ) · RX θ ◇ _mk_gate ["U3" ; m ; ([θ φ δ] ↣ _u_3_qasm) ; ["theta":θ ; "phi":φ ; "delta":δ]]}
 
 _meas_probs ← ℙ∘ℂ∘_u.unwrap
 _meas_qasm ← {_u.join_nl {q ← _u.qstr ω ◇ "measure q[",q,"] -> c[",q,"];"}¨ ,ω}
@@ -90,8 +90,8 @@ MCY ← {_u.with_draw (MCU [Y (⌊ₓω)]) _u.merge_rec ["name":"MCY"]}
 MCZ ← {_u.with_draw (MCU [Z (⌊ₓω)]) _u.merge_rec ["name":"MCZ"]}
 
 CR ← {θ ← 1.0×ω ◇ [c s] ← 2 1○θ ◇ s ← 0j¯1×s ◇ _u.with_draw (QubitGate [1 0 0 0 ◇ 0 c 0 s ◇ 0 0 1 0 ◇ 0 s 0 c]) _u.merge_rec ["name":"CR" ; "theta":θ]}
-SymmetricECR ← {θ ← 1.0×ω ◇ _u.with_draw (QubitGate (CR θ).m · (CR -θ).m) _u.merge_rec ["name":"SymmetricECR" ; "theta":θ]}
-AsymmetricECR ← {[t_1 t_2] ← 1.0×ω ◇ _u.with_draw (QubitGate (CR t_1).m · (CR t_2).m) _u.merge_rec ["name":"AsymmetricECR" ; "theta1":t_1 ; "theta2":t_2]}
+SymmetricECR ← {θ ← 1.0×ω ◇ _u.with_draw (QubitGate (CR θ) · CR -θ) _u.merge_rec ["name":"SymmetricECR" ; "theta":θ]}
+AsymmetricECR ← {[t_1 t_2] ← 1.0×ω ◇ _u.with_draw (QubitGate (CR t_1) · CR t_2) _u.merge_rec ["name":"AsymmetricECR" ; "theta1":t_1 ; "theta2":t_2]}
 
 DeutschOracle ← {
   outs ← ⌊ₓ (1=≢,ω) {α ? f←↑ω ◇ f¨ 0 1ₓ ; ω} ω
@@ -123,7 +123,7 @@ GroverDiffusion ← {
 
 _qft_qasm ← {
   [n inv] ← α ◇ qs ← ,ω ◇ n≠≢qs ? ("OpenQASM QFT requires ",(_u.qstr n)," qubits.") •signal "LENGTH" ;
-  nm ← inv⊃["QFT" "QFT†"] ◇ sgn ← inv⊃[1 ¯1]
+  nm ← inv⊃["QFT" "IQFT"] ◇ sgn ← inv⊃[1 ¯1]
   swaps ← (⌊n÷2) {0=α ? •json "[]" ; {("swap q[",(_u.qstr ω⊃qs),"], q[",(_u.qstr ((≤n)-ω)⊃qs),"];")}¨ ια} 0
   body ← _u.flat_one {
     i ← ω ◇ js ← inv⊃[((≥i)↓ιn) ; ⌽(≥i)↓ιn] ◇ h ← ⊂("h q[",(_u.qstr i⊃qs),"];")

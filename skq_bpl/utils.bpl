@@ -9,25 +9,31 @@ bind_o ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] ↣ _ao}¨ :ω)}
 is_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ "mixed"}
 has_key ← {is_rec ω ? (⊂α) ∊ ι₀ω ; $f}
 get_or ← {[k d] ← α ◇ k has_key ω ? k⊃ω ; d}
+kind_of ← {["kind" ""] get_or ω}
 unwrap ← {"m" has_key ω ? ω.m ; ω}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
-extend ← {[f st mz mo] ← ω ◇ α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}
+_show_m ← {•mime ω.m}
+_show_svg ← {•mime ω.draw 0}
+with_repr ← {"m" has_key ω ? _show_mˢ •mime ω ; ω}
+with_svg_repr ← {_show_svgˢ •mime ω}
+extend ← {[f st mz mo] ← ω ◇ with_repr α merge_rec f merge_rec (st bind_z mz) merge_rec (st bind_o mo)}
 
-† ← +⍉
-· ← +.×
-ℂ ← 0j0+
-ℝ ← ↑⍤1∘∨
-ℑ ← (1↣⌷)⍤1∘∨
-∠ ← (1↣⌷)⍤1∘∧
-ℙ ← ℝ∘(⊢×+)
+† ← (+⍉)∘unwrap
+· ← (+.×)⍥unwrap
+ℂ ← (0j0+)∘unwrap
+ℝ ← (↑⍤1∘∨)∘unwrap
+ℑ ← ((1↣⌷)⍤1∘∨)∘unwrap
+∠ ← ((1↣⌷)⍤1∘∧)∘unwrap
+ℙ ← ℝ∘(⊢×+)∘unwrap
 ℓ ← √∘(+/)∘ℙ
 
 𝕀 ← 1.0×(=⊗)⍨∘ι
-𝔻 ← {ω × =⊗⍨ι≢ω}
-τ ← (+/)∘(0 0↣⍉)
-‖ ← √∘(+/)∘,∘⊼∘|
-⨂ ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
-_≈ ← {α ≢⍥ρ ω ? $f ; ∧/, (|α-ω) ≤ 1e¯8 + 1e¯5×|ω}
+𝔻 ← {x ← unwrap ω ◇ x × =⊗⍨ι≢x}
+τ ← (+/)∘(0 0↣⍉)∘unwrap
+‖ ← √∘(+/)∘,∘⊼∘|∘unwrap
+_kron ← {r ← ≢ρα ◇ ((ρ α)×ρ ω)ρ (,⍉(2,r)ρι2×r)⍉ α ×⊗ ω}
+⨂ ← _kron⍥unwrap
+_≈ ← {a ← unwrap α ◇ b ← unwrap ω ◇ a ≢⍥ρ b ? $f ; ∧/, (|a-b) ≤ 1e¯8 + 1e¯5×|b}
 ≈ ← {(0⊃ω) _≈ 1⊃ω} ⊘ _≈
 
 dagger ← † ◇ to_complex ← ℂ ◇ re ← ℝ ◇ im ← ℑ ◇ angle ← ∠ ◇ probs ← ℙ ◇ norm ← ℓ
@@ -98,9 +104,9 @@ bloch ← {
     _bline [mz pz "#334155" 1.2 ""] ; _bline [my py "#334155" 1.2 ""] ; _bline [mx px "#334155" 1.2 "3,3"] ;
     _bline [o tip "#16a34a" 3.5 ""] ;
     _el_circ ["cx":tip₀ "cy":tip₁ "r":5 "fill":"#16a34a"] ;
-    _btxt [(pz + 0 ¯10) "|0⟩"] ; _btxt [(mz + 0 16) "|1⟩"] ;
-    _btxt [(px + ¯16 14) "|+⟩"] ; _btxt [(mx + 16 ¯6) "|-⟩"] ;
-    _btxt [(py + 18 4) "|i⟩"] ; _btxt [(my + ¯20 4) "|-i⟩"]
+    _btxt [(pz + 0 ¯10) "|0>"] ; _btxt [(mz + 0 16) "|1>"] ;
+    _btxt [(px + ¯16 14) "|+>"] ; _btxt [(mx + 16 ¯6) "|->"] ;
+    _btxt [(py + 18 4) "|i>"] ; _btxt [(my + ¯20 4) "|-i>"]
   ]
 }
 
@@ -110,7 +116,7 @@ _CTRL_BOX ← ["CY":"Y" ; "CZ":"Z" ; "CH":"H" ; "CS":"S" ; "CT":"T" ; "CPhase":"
 
 _glbl ← {
   nm ← ["name" "U"] get_or ω
-  (nm≡"QFT") ∧ ("inverse" has_key ω) ? ω.inverse⊃["QFT" "QFT†"] ;
+  (nm≡"QFT") ∧ ("inverse" has_key ω) ? ω.inverse⊃["QFT" "IQFT"] ;
   (⊂nm) ∊ ι₀_L_MAP ? nm⊃_L_MAP ; nm
 }
 _gcol ← {

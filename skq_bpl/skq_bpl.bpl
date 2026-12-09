@@ -16,7 +16,7 @@ circuits ← •load "./circuits.bpl"
 [Operator: HermitianOperator:] ← base
 
 ⍝ Utilities & Unicode quantum math symbols
-[†: ·: ℂ: ℝ: ℑ: ∠: ℙ: ℓ: 𝕀: 𝔻: τ: ‖: ⨂: ≈: check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch: draw_circuit:] ← utils
+[†: ℂ: ℝ: ℑ: ∠: ℙ: ℓ: 𝕀: 𝔻: τ: ‖: ≈: check_quantum_state_array: to_bitstring: measure_state: matrix_heatmap: bloch_coords: bloch: draw_circuit:] ← utils
 
 ⍝ Base & global phase gates
 [BaseGate: GlobalPhase: Identity: QuarterPhase: HalfPhase: ThreeQuarterPhase: FullPhase:] ← gates_base
@@ -30,5 +30,5 @@ circuits ← •load "./circuits.bpl"
 ⍝ Channels & superoperators
 [SuperOperator: QuantumChannel: QubitResetChannel: DepolarizingChannel: PauliNoiseChannel: CompletelyDephasingChannel: AmplitudeDampingChannel: PhaseFlipChannel:] ← channels
 
-⍝ Circuits & algorithms
-[Concat: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← circuits
+⍝ Circuits, polymorphic tensor/apply, & algorithms
+[Concat: tensor: ⨂: ·: Circuit: convert_to_qasm: BellStates: GHZStates: WStateCircuit: Grover: Deutsch: DeutschJozsa:] ← circuits

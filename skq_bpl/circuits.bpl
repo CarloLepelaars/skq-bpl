@@ -2,21 +2,35 @@
 
 _u ← •load "./utils.bpl"
 _gq ← •load "./gates_qubit.bpl"
-[†: ·: ℂ: ⨂: ≈:] ← _u
+_qi ← •load "./quantum_info.bpl"
+[†: ℂ: ℓ: ≈:] ← _u
 
-_con_enc ← {α · ℂ _u.unwrap ω}
-_con_dec ← {(† α) · ℂ _u.unwrap ω}
+_con_enc ← {α _u.· ℂ _u.unwrap ω}
+_con_dec ← {(† α) _u.· ℂ _u.unwrap ω}
 _CON_O ← ["encodes":_con_enc ; "decodes":_con_dec ; "apply":_con_enc]
 
 Concat ← {
   gs ← ω ◇ 2>≢gs ? "Concat must have at least 2 gates." •signal "LENGTH" ;
   ~(∧/ {"m" _u.has_key ω}¨ gs) ? "All gates in Concat must be Operators." •signal "DOMAIN" ;
-  em ← ⨂/ {ω.m}¨ gs
+  em ← _u.⨂/ {ω.m}¨ gs
   _u.with_draw ["kind":"Concat" ; "name":"Concat" ; "gates":gs ; "m":em ; "encoding_matrix":em ; "num_qubits":(+/ {ω.num_qubits}¨ gs)] _u.extend [⍬ ; em ; ⍬ ; _CON_O]
 }
 
+_is_gate ← {("num_qubits" _u.has_key ω) ∧ ("m" _u.has_key ω) ∧ ~((⊂_u.kind_of ω) ∊ ["Statevector" "DensityMatrix" "Hamiltonian" "HadamardMatrix"])}
+_gs ← {("Concat" ≡ _u.kind_of ω) ? ω.gates ; ,⊂ω}
+
+⨂ ← {
+  (_is_gate α) ∧ _is_gate ω ? Concat (_gs α) , _gs ω ;
+  ("Statevector" ≡ _u.kind_of α) ∧ ("Statevector" ≡ _u.kind_of ω) ? _qi.Statevector α _u.⨂ ω ;
+  ("DensityMatrix" ≡ _u.kind_of α) ∧ ("DensityMatrix" ≡ _u.kind_of ω) ? _qi.DensityMatrix α _u.⨂ ω ;
+  ("QuantumChannel" ≡ _u.kind_of α) ∧ ("QuantumChannel" ≡ _u.kind_of ω) ? α.tensor ω ;
+  α _u.⨂ ω
+}
+tensor ← ⨂
+
 _circ_enc ← {{α.encodes ω}/ (⌽α) , ⊂ℂ _u.unwrap ω}
 _circ_dec ← {{α.decodes ω}/ α , ⊂ℂ _u.unwrap ω}
+_circ_mat ← {∨/ {"Measure" ≡ _u.kind_of ω}¨ ω ? "Cannot form unitary matrix for a circuit with Measure." •signal "UNSUPPORTED" ; (1=≢ω) ? (0⊃ω).m ; {α _u.· ω}/ ⌽ω}
 
 _qasm_gate ← {
   [g off nq] ← ω ◇ nm ← ["name" ""] _u.get_or g
@@ -25,7 +39,7 @@ _qasm_gate ← {
   ,⊂(g.to_qasm off + ιg.num_qubits)
 }
 _qasm_step ← {
-  [step nq] ← ω ◇ k ← ["kind" ""] _u.get_or step
+  [step nq] ← ω ◇ k ← _u.kind_of step
   k≢"Concat" ? _qasm_gate [step 0ₓ nq] ;
   gs ← step.gates ◇ offs ← ¯1↓0ₓ,+\ ({ω.num_qubits}¨ gs)
   _u.flat_one gs {_qasm_gate [α ω nq]}¨ offs
@@ -43,24 +57,38 @@ _circ_conv ← {fw ← (0≡ω)⊃[ω "qasm"] ◇ fw≡"qasm" ? convert_to_qasm 
 Circuit ← {
   gs ← ω ◇ 0=≢gs ? "Circuit must contain at least 1 gate." •signal "LENGTH" ;
   c ← ["kind":"Circuit" ; "name":"Circuit" ; "gates":gs ; "num_qubits":(⌈/ {ω.num_qubits}¨ gs)]
-  _u.with_draw c _u.extend [["convert":(c ↣ _circ_conv) ; "to_qasm":(c _u.on convert_to_qasm)] ; gs ; ⍬ ; ["encodes":_circ_enc ; "decodes":_circ_dec ; "apply":_circ_enc]]
+  _u.with_svg_repr _u.with_draw c _u.extend [["convert":(c ↣ _circ_conv) ; "to_qasm":(c _u.on convert_to_qasm) ; "matrix":(gs _u.on _circ_mat)] ; gs ; ⍬ ; ["encodes":_circ_enc ; "decodes":_circ_dec ; "apply":_circ_enc]]
 }
 
-_bell_op ← {Circuit [(Concat [_gq.H _gq.I]) _gq.CX]}
-_bell_om ← {Circuit [(Concat [_gq.H _gq.I]) _gq.CX (Concat [_gq.Z _gq.I])]}
-_bell_pp ← {Circuit [(Concat [_gq.H _gq.X]) _gq.CX]}
-_bell_pm ← {Circuit [(Concat [_gq.H _gq.X]) (Concat [_gq.Z _gq.I]) _gq.CX]}
+_has_meas ← {k ← _u.kind_of ω ◇ k≡"Measure" ? $t ; k≡"Circuit" ? ∨/ {"Measure" ≡ _u.kind_of ω}¨ ω.gates ; $f}
+_eval_dot ← {
+  k ← _u.kind_of α
+  k≡"Circuit" ? α.encodes ω ;
+  k≡"QuantumChannel" ? α.apply ω ;
+  k≡"Measure" ? α.encodes ω ;
+  α _u.· ω
+}
+· ← {
+  r ← α _eval_dot ω
+  ~((("Statevector" ≡ _u.kind_of ω) ∧ (~_has_meas α) ∧ (~_u.is_rec r) ∧ (1=≢ρr))) ? r ;
+  (1 ≈ ℓ r) ? _qi.Statevector r ; r
+}
+
+_bell_op ← {Circuit [(_gq.H ⨂ _gq.I) _gq.CX]}
+_bell_om ← {Circuit [(_gq.H ⨂ _gq.I) _gq.CX (_gq.Z ⨂ _gq.I)]}
+_bell_pp ← {Circuit [(_gq.H ⨂ _gq.X) _gq.CX]}
+_bell_pm ← {Circuit [(_gq.H ⨂ _gq.X) (_gq.Z ⨂ _gq.I) _gq.CX]}
 _bell_circ ← {c ← ⌊ₓω ◇ ~(c ∊ 1 2 3 4ₓ) ? "Bell state configuration must be 1..4." •signal "DOMAIN" ; ((≤c)⍚[_bell_op _bell_om _bell_pp _bell_pm]) 0}
 BellStates ← ["circuit":_bell_circ ; "omega_plus":_bell_op ; "omega_minus":_bell_om ; "phi_plus":_bell_pp ; "phi_minus":_bell_pm]
 
-GHZStates ← ["circuit":({n ← ⌊ₓω ◇ n≤2ₓ ? "GHZ state requires at least 3 qubits." •signal "DOMAIN" ; Circuit (⊂Concat (⊂_gq.H) , (≤n)ρ⊂_gq.I) , {Concat (ωρ⊂_gq.I) , (⊂_gq.CX) , ((n-ω+2)ρ⊂_gq.I)}¨ ι≤n})]
-WStateCircuit ← ["circuit":({Circuit [(Concat [(_gq.RY ⊽2○⁻÷√3) _gq.I _gq.I]) ; (Concat [_gq.CH _gq.I]) ; (Concat [_gq.I _gq.CX]) ; (Concat [_gq.CX _gq.I]) ; (Concat [_gq.X _gq.I _gq.I])]})]
+GHZStates ← ["circuit":({n ← ⌊ₓω ◇ n≤2ₓ ? "GHZ state requires at least 3 qubits." •signal "DOMAIN" ; Circuit (⊂⨂/ (⊂_gq.H) , (≤n)ρ⊂_gq.I) , {⨂/ (ωρ⊂_gq.I) , (⊂_gq.CX) , ((n-ω+2)ρ⊂_gq.I)}¨ ι≤n})]
+WStateCircuit ← ["circuit":({Circuit [((_gq.RY ⊽2○⁻÷√3) ⨂ _gq.I ⨂ _gq.I) ; (_gq.CH ⨂ _gq.I) ; (_gq.I ⨂ _gq.CX) ; (_gq.CX ⨂ _gq.I) ; (_gq.X ⨂ _gq.I ⨂ _gq.I)]})]
 WState ← WStateCircuit
 
-_h_layer ← {n ← ⌊ₓω ◇ n=1ₓ ? _gq.H ; Concat nρ⊂_gq.H}
+_h_layer ← {n ← ⌊ₓω ◇ n=1ₓ ? _gq.H ; ⨂/ nρ⊂_gq.H}
 _opt_meas ← {α ? ω , ⊂_gq.Measure ; ω}
 _eval_df ← {[g _] ← ω ◇ 3ₓ = •nc "g" ? g¨ 0 1ₓ ; g}
 
 Grover ← ["circuit":({[tgt nq nit meas] ← (4=≢ω)⊃[(ω,$t) ; ω] ◇ nq ← ⌊ₓnq ◇ nit ← ⌊ₓnit ◇ Circuit meas _opt_meas (⊂_h_layer nq) , _u.flat_one nitρ⊂[(_gq.PhaseOracle tgt) ; (_gq.GroverDiffusion nq)]})]
-Deutsch ← ["circuit":({has_m ← (2=≢ω) ∧ "bool"≡(•storage 1⊃ω).kind ◇ [f meas] ← has_m {α ? [0⊃ω ; 1⊃ω] ; [ω $t]} ω ◇ Circuit meas _opt_meas [(Concat [_gq.I _gq.X]) ; (Concat [_gq.H _gq.H]) ; (_gq.DeutschOracle _eval_df [f ; 0]) ; (Concat [_gq.H _gq.I])]})]
-DeutschJozsa ← ["circuit":({[f nb meas] ← (3=≢ω)⊃[(ω,$t) ; ω] ◇ nb ← ⌊ₓnb ◇ hl ← _h_layer nb ◇ init_x ← (nb=1ₓ) {α ? _gq.X ; Concat ((≤nb)ρ⊂_gq.I) , ⊂_gq.X} 0 ◇ Circuit meas _opt_meas [init_x ; hl ; (_gq.DeutschJozsaOracle [f nb]) ; hl]})]
+Deutsch ← ["circuit":({has_m ← (2=≢ω) ∧ "bool"≡(•storage 1⊃ω).kind ◇ [f meas] ← has_m {α ? [0⊃ω ; 1⊃ω] ; [ω $t]} ω ◇ Circuit meas _opt_meas [(_gq.I ⨂ _gq.X) ; (_gq.H ⨂ _gq.H) ; (_gq.DeutschOracle _eval_df [f ; 0]) ; (_gq.H ⨂ _gq.I)]})]
+DeutschJozsa ← ["circuit":({[f nb meas] ← (3=≢ω)⊃[(ω,$t) ; ω] ◇ nb ← ⌊ₓnb ◇ hl ← _h_layer nb ◇ init_x ← (nb=1ₓ) {α ? _gq.X ; ⨂/ ((≤nb)ρ⊂_gq.I) , ⊂_gq.X} 0 ◇ Circuit meas _opt_meas [init_x ; hl ; (_gq.DeutschJozsaOracle [f nb]) ; hl]})]

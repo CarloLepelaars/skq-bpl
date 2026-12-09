@@ -11,8 +11,10 @@
 # BPL Craft
 
 - **Think in arrays, glyphs, and tacit compositions** — prefer tacit trains, `∘` (atop), `↣` (before), `↢` (after), `⍥` (over), `⍨` (self/commute), `⍤` (rank), `⊘` (valences), `⍚` (agenda), `⍸` (interval index), `≤`/`≥` (dec/inc), `¨` (each), and `/` (reduce) over explicit loops.
-- **No `.py` / `.np` escape hatches** — stay 100% in native BPL (`•element`, `•svg`, `•plot`, `•decompose`, `•rand`, `•signal` / `::`).
-- **Put shared helpers in `utils.bpl`** — linear algebra, record binding (`extend`), QASM formatting, and quantum utilities.
+- **No `.py` / `.np` escape hatches** — stay 100% in native BPL (`•element`, `•svg`, `•plot`, `•mime`, `•decompose`, `•rand`, `•signal` / `::`).
+- **Custom display via `•mime`** — attach `({_show_m ω})ˢ •mime rec` (`with_repr` in `extend`) so operators, gates, and states display their matrix/vector directly without `.m`, and `with_svg_repr` on `Circuit` so circuits render their SVG diagram directly.
+- **Pure-ASCII SVG text** — keep SVG `<text>` and `•plot` titles/labels pure ASCII (`|0>`, `IQFT`, not `|0⟩`/`QFT†`) so viewers never byte-escape UTF-8 characters (`\xe2\x9f\xa9`).
+- **Put shared helpers in `utils.bpl`** — linear algebra, record binding (`extend`), `•mime` display, QASM formatting, and quantum utilities.
 - **Watch silent traps**:
   - Cast to float (`1.0×`) before `÷` on fixed-width integers (`ₓ`) when float results are expected.
   - Digits directly after a letter (`U3`) parse as function application; use underscores (`U_3`).
@@ -26,10 +28,10 @@
 
 Collapse multi-glyph sequences into standard single-character Unicode math symbols defined in `utils.bpl` (note: separate identifier symbols from adjacent identifiers with a space, e.g. `† H`, `𝕀 2ₓ`):
 
-- **`† ← +⍉`** — Hermitian adjoint $M^\dagger$
-- **`· ← +.×`** — matrix / inner product $AB$
-- **`⨂`** — Kronecker / tensor product $A \otimes B$
-- **`≈`** — approximate equality $A \approx B$ (dyadic & monadic via `⊘`)
+- **`† ← (+⍉)∘unwrap`** — Hermitian adjoint $M^\dagger$ (works directly on gates/records or matrices)
+- **`·`** — polymorphic matrix/inner product & gate/circuit/channel execution (`H · ZeroState 1`, `bell · ZeroState 2`, `ad · rho`)
+- **`⨂`** (`tensor`) — polymorphic Kronecker / tensor product: flattens parallel gate layers (`H ⨂ I ⨂ X` → `Concat`), tensors `Statevector`/`DensityMatrix`/`QuantumChannel`, or raw Kronecker on arrays
+- **`≈`** — approximate equality $A \approx B$ (auto-unwraps records; dyadic & monadic via `⊘`)
 - **`𝕀 ← 1.0×(=⊗)⍨∘ι`** / **`𝔻`** — identity $I_n$ / diagonal matrix $\operatorname{diag}(v)$
 - **`τ ← (+/)∘(0 0↣⍉)`** / **`‖ ← √∘(+/)∘,∘⊼∘|`** — trace $\operatorname{Tr}(M)$ / Frobenius norm $\|M\|_F$
 - **`ℂ`** / **`ℝ`** / **`ℑ`** / **`∠`** — complex cast, real/imag parts, phase angle

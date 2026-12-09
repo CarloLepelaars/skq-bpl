@@ -27,21 +27,26 @@ skq ← •load "path/to/skq_bpl.bpl"
 
 ### Bell State & OpenQASM
 
+Gates, states, and operators display their matrix/vector directly via `•mime`, `Circuit` displays its native SVG diagram directly, `⨂` tensors gates into parallel layers, and `·` executes gates, circuits, or channels on states:
+
 ``` bpl
 %%bpl
-[H: I: CX: Concat: Circuit:] ← skq
-bell ← Circuit [(Concat [H I]) CX]
-bell.apply 1 0 0 0                    ⍝ 0.7071067812 0 0 0.7071067812
-bell.draw 0                           ⍝ native SVG circuit diagram
-bell.convert "qasm"
+[H: I: CX: ZeroState: Circuit: ⨂: ·: ℙ:] ← skq
+H                                     ⍝ displays 2x2 matrix directly (no .m)
+bell ← Circuit [(H ⨂ I) CX]
+bell                                  ⍝ renders native SVG circuit diagram directly
+psi ← bell · ZeroState 2              ⍝ Statevector: 0.7071067812 0 0 0.7071067812
+ℙ psi                                 ⍝ 0.5 0 0 0.5
+bell.to_qasm 0                        ⍝ OpenQASM 2.0 string
 ```
 
 ### Grover’s Search
 
 ``` bpl
 %%bpl
-g ← skq.Grover.circuit [0 0 0 0 1 0 0 0 ; 3 ; 1 ; $t]
-g.apply 8↑1.0                         ⍝ |100⟩ amplified to probability 0.78125
+[Grover: ZeroState: ·:] ← skq
+g ← Grover.circuit [0 0 0 0 1 0 0 0 ; 3 ; 1 ; $t]
+g · ZeroState 3                       ⍝ |100> amplified to probability 0.78125
 ```
 
 ### Hamiltonians & Time Evolution
@@ -57,12 +62,12 @@ U ← H_is.time_evolution_operator 1π2
 
 ``` bpl
 %%bpl
-ad ← skq.AmplitudeDampingChannel 0.3
-rho ← skq.DensityMatrix [0 0 ◇ 0 1]
-(ad.apply rho).m                      ⍝ [0.3 0 ◇ 0 0.7]
-ad_choi ← ad.to_choi 0
-ad_stine ← ad_choi.to_stinespring 0
-(ad_stine.apply rho).m                ⍝ [0.3 0 ◇ 0 0.7]
+[AmplitudeDampingChannel: DensityMatrix: ·:] ← skq
+ad ← AmplitudeDampingChannel 0.3
+rho ← DensityMatrix [0 0 ◇ 0 1]
+ad · rho                              ⍝ DensityMatrix: [0.3 0 ◇ 0 0.7]
+ad_stine ← (ad.to_choi 0).to_stinespring 0
+ad_stine · rho                        ⍝ [0.3 0 ◇ 0 0.7]
 ```
 
 ## Modules
@@ -70,13 +75,13 @@ ad_stine ← ad_choi.to_stinespring 0
 | Module | Contents |
 |----|----|
 | `constants` | CODATA physical constants ($h, \hbar, k_B, c, e, \mu_0, \varepsilon_0$) |
-| `utils` | Unicode math symbols (`†`, `·`, `⨂`, `≈`, `𝕀`, `𝔻`, `τ`, `‖`, `ℂ`, `ℝ`, `ℑ`, `∠`, `ℙ`, `ℓ`), record binding, QASM formatting, measurement, `matrix_heatmap`, `bloch`, `draw_circuit` |
+| `utils` | Unicode math symbols (`†`, `·`, `⨂`, `≈`, `𝕀`, `𝔻`, `τ`, `‖`, `ℂ`, `ℝ`, `ℑ`, `∠`, `ℙ`, `ℓ`), `•mime` display, record binding, QASM formatting, measurement, `matrix_heatmap`, `bloch`, `draw_circuit` |
 | `base` | `Operator`, `HermitianOperator` |
 | `gates_base` | `BaseGate`, `GlobalPhase`, phase presets |
 | `gates_qubit` | `QubitGate`, `CustomQubitGate`, single- & multi-qubit gates, oracles, `QFT`, `from_qasm` |
 | `quantum_info` | `Statevector` + presets, `DensityMatrix`, `GibbsState`, `Hamiltonian`, `IsingHamiltonian`, `HeisenbergHamiltonian`, `HadamardMatrix` |
 | `channels` | `SuperOperator`, `QuantumChannel`, standard noise channels |
-| `circuits` | `Concat`, `Circuit`, `convert_to_qasm`, `BellStates`, `GHZStates`, `WStateCircuit`, `Grover`, `Deutsch`, `DeutschJozsa` |
+| `circuits` | `Concat`, polymorphic `⨂` (`tensor`) & `·`, `Circuit`, `convert_to_qasm`, `BellStates`, `GHZStates`, `WStateCircuit`, `Grover`, `Deutsch`, `DeutschJozsa` |
 
 ## Example Notebooks
 

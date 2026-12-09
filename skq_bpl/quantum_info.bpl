@@ -8,7 +8,7 @@ _gq ← •load "./gates_qubit.bpl"
 
 _dm_pure ← {1 ≈ τ ω · ω}
 _dm_tr_norm ← {+/("svd" •decompose ω).s}
-_dm_bloch ← {2≠≢ω ? "Bloch vector is only implemented for single-qubit states." •signal "UNSUPPORTED" ; (⊂ω) {ℝ τ α · ω.m}¨ [_gq.X _gq.Y _gq.Z]}
+_dm_bloch ← {2≠≢ω ? "Bloch vector is only implemented for single-qubit states." •signal "UNSUPPORTED" ; (⊂ω) {ℝ τ α · ω}¨ [_gq.X _gq.Y _gq.Z]}
 _dm_entropy ← {ev ← ℝ _u.eigvals_m ω ◇ nz ← (ev > 1e¯15) # ev ◇ 0=≢nz ? 0.0 ; -+/ nz × ⊛nz}
 
 _DM_Z ← [
@@ -113,8 +113,8 @@ Hamiltonian ← {
 _embed_op ← {[op pos nq] ← ω ◇ k ← _u.log_2 ≢op ◇ (𝕀 2*pos) ⨂ (ℂ op) ⨂ 𝕀 2*(nq - pos + k)}
 _sum_embed ← {[op nq] ← ω ◇ k ← _u.log_2 ≢op ◇ nq<k ? ((2*nq),(2*nq))ρ0j0 ; +/ {_embed_op [op ; ω ; nq]}¨ ι(≥nq - k)}
 
-IsingHamiltonian ← {[nq J h hb] ← (4=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [((-J × _sum_embed [(_gq.Z.m ⨂ _gq.Z.m) ; nq]) - h × _sum_embed [_gq.X.m ; nq]) ; hb]}
-HeisenbergHamiltonian ← {[nq J hb] ← (3=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [(J × _sum_embed [(+/ {ω.m ⨂ ω.m}¨ [_gq.X _gq.Y _gq.Z]) ; nq]) ; hb]}
+IsingHamiltonian ← {[nq J h hb] ← (4=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [((-J × _sum_embed [(_gq.Z ⨂ _gq.Z) ; nq]) - h × _sum_embed [_gq.X ; nq]) ; hb]}
+HeisenbergHamiltonian ← {[nq J hb] ← (3=≢ω)⊃[(ω,1.0) ; ω] ◇ nq ← ⌊ₓnq ◇ Hamiltonian [(J × _sum_embed [(+/ {ω ⨂ ω}¨ [_gq.X _gq.Y _gq.Z]) ; nq]) ; hb]}
 
 _perms ← {n ← ⌊ₓω ◇ n≤1ₓ ? 1 1ρ0ₓ ; p ← ∇ ≤n ◇ {r ← ⌊ω÷n ◇ c ← n|ω ◇ (c↑r⌷p), (≤n), c↓r⌷p}¨ ι(n×≢p)}
 _norm_had ← {m ← ω × 0⌷⍉ω ◇ m ×¹ 0⌷m}
